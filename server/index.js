@@ -34,6 +34,9 @@ app.use(bodyParser.urlencoded({ extended: false }));
 app.use(cors());
 app.use(cookieParser());
 
+app.get("/", (req, res) => {
+  res.send("Server is working");
+});
 /**
  * Configuration of Routes
  */
