@@ -10,6 +10,5 @@ services:
     env_file:
       - .env
     volumes:
-      - /etc/letsencrypt/live/myfac8ry.com/privkey.pem
-      - /etc/letsencrypt/live/myfac8ry.com/fullchain.pem
+     - /etc/letsencrypt/live/myfac8ry.com:/certs:ro
     
