@@ -10,5 +10,5 @@ services:
     env_file:
       - .env
     volumes:
-     - /etc/letsencrypt/live/myfac8ry.com:/certs:ro
+     - /etc/letsencrypt:/etc/letsencrypt:ro
     
