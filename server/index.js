@@ -79,7 +79,7 @@ mongoose
             // Create HTTPS server in production
             https.createServer(options, app).listen(Port, () => {
                 console.log(
-                    `Server is running on the port ${Port} (production)`
+                    `Server is running on the port ${Port} (production) v1`
                 );
             });
         } else {
