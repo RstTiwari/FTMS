@@ -20,11 +20,14 @@ const InvoiceDetails = ({ invoice }) => {
     } = invoice;
 
     const statusColors = {
+        SENT_TO_CLIENT: "blue",
         DRAFT: "gray",
         SEND: "blue",
         CANCELLED: "red",
         ON_HOLD: "orange",
+        PARTIALLY_RECEIVED: "purple",
         PARTIALLY_PAID: "purple",
+        FULL_RECEIVED: "green",
         FULL_PAID: "green",
     };
     const { billingAddress, shippingAddress } = customer;

@@ -19,11 +19,6 @@ const quotationSchema = new mongoose.Schema(
         address:{
             type:String
         },
-        status: {
-            type: String,
-            enum: ["DRAFT", "SEND", "CANCELLED", "ON HOLD"],
-            default: "DRAFT",
-        },
         prefix: {
             type: String,
             default: "QOU",
@@ -51,7 +46,15 @@ const quotationSchema = new mongoose.Schema(
         },
         status: {
             type: String,
-            enum: ["DRAFT", "SEND", "CANCELLED", "ON_HOLD"],
+            enum: [
+                "DRAFT",
+                "SEND_TO_CLIENT",
+                "FINALIZED",
+                "SEND",
+                "CANCELLED",
+                "ON_HOLD",
+                "ON HOLD",
+            ],
             default: "DRAFT",
         },
         salesPerson: {

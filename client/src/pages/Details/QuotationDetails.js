@@ -27,6 +27,8 @@ const QuotationDetails = ({ quotation }) => {
     const statusColors = {
         DRAFT: "gray",
         SEND: "blue",
+        SEND_TO_CLIENT: "blue",
+        FINALIZED: "green",
         CANCELLED: "red",
         ON_HOLD: "orange",
     };

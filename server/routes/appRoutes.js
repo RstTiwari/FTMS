@@ -34,6 +34,12 @@ router.post("/read", authMethod.isValidAuthtoken, appRoutes.read);
 router.get("/get", authMethod.isValidAuthtoken, appRoutes.get);
 router.post("/update", authMethod.isValidAuthtoken, appRoutes.update);
 router.patch("/patch", authMethod.isValidAuthtoken, appRoutes.patch);
+router.post("/patch", authMethod.isValidAuthtoken, appRoutes.patch);
+router.post(
+  "/updateStatus",
+  authMethod.isValidAuthtoken,
+  appRoutes.updateStatus
+);
 router.get("/pdf", appRoutes.genratePdf);
 router.post("/upload", type, authMethod.isValidAuthtoken, appRoutes.upload);
 router.get(

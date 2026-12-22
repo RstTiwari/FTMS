@@ -26,12 +26,6 @@ const useSearch = (entity, searchText, date, status,bank, select = {}) => {
         setIsLoading(true);
 
         try {
-            console.log("🔥 API CALL:", {
-                search: debouncedSearch,
-                date: debouncedDate,
-                status: debouncedStatus,
-            });
-
             const response = await appApiCall(
                 "get",
                 "search",

@@ -23,6 +23,7 @@ import {
     updateColumnPreferences,
 } from "./columnPrefrence.js";
 import getLeadger from "./getLeadger.js";
+import updateStatus from "./updateStatus.js";
 const appRoutes = {
     create: async (req, res, next) => {
         create(req, res, next);
@@ -92,7 +93,10 @@ const appRoutes = {
     },
     search:async(req,res,next)=>{
         search(req,res,next)
-    }
+    },
+    updateStatus: async (req, res, next) => {
+        updateStatus(req, res, next);
+    },
 };
 
 export default appRoutes;

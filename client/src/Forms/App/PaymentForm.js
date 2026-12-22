@@ -13,6 +13,8 @@ import {
 import FormItemCol from "components/Comman/FormItemCol";
 
 const PaymentForm = ({ form, initialValue = {}, isUpdate,entity }) => {
+    const paymentType = Form.useWatch("paymentType", form);
+
     const handleItemUpdate = (value, fieldName) => {
         if (fieldName === "customer") {
             form.setFieldsValue({ customer: value });
@@ -106,6 +108,27 @@ const PaymentForm = ({ form, initialValue = {}, isUpdate,entity }) => {
                         form ={form}
                     />
                 </Col>
+                 <Col span={24}>
+                    <FormItemCol
+                        label="Payment Type"
+                        name="paymentType"
+                        required={true}
+                        labelAlign="left"
+                        labelCol={{ span: 12 }}
+                        width={"25vw"}
+                        type={"selectcomponent"}
+                        fieldName={"paymentType"}
+                        entity={"Payment Type"}
+                        form={form}
+                        options={[
+                            { label: "ADVANCE", value: "ADVANCE" },
+                            { label: "AFTER DISPATCH", value: "AFTER_DISPATCH" },
+                            { label: "OTHER", value: "OTHER" }
+                        ]}
+                        rules={[{ required: true, message: "Payment Type is required" }]}
+                        preFillValue={form.getFieldValue("paymentType")}
+                    />
+                </Col>
                 <Col span={24}>
                     <FormItemCol
                         label="Payment Mode"
@@ -114,6 +137,8 @@ const PaymentForm = ({ form, initialValue = {}, isUpdate,entity }) => {
                         labelCol={{ span: 12 }}
                         type={"paymentmode"}
                         width={"25vw"}
+                        required={true}
+                        rules={[{ required: true, message: "Payment Mode is required" }]}
                         entity="Payment Mode"
                         entityName={"paymentMode"}
                         updateInForm={(value) => {
@@ -147,7 +172,25 @@ const PaymentForm = ({ form, initialValue = {}, isUpdate,entity }) => {
                                 required: true,
                                 message: "Amount need to specified",
                             },
+                            () => ({
+                                validator(_, value) {
+                                    if (value === undefined || value === null) {
+                                        return Promise.reject(new Error("Amount need to specified"));
+                                    }
+                                    if (paymentType === "ADVANCE" && Number(value) <= 0) {
+                                        return Promise.reject(new Error("Advance amount must be greater than zero"));
+                                    }
+                                    if (paymentType === "OTHER" && Number(value) <= 0) {
+                                        return Promise.reject(new Error("Other payment amount cannot be zero"));
+                                    }
+                                    if (Number(value) < 0) {
+                                        return Promise.reject(new Error("Amount cannot be negative"));
+                                    }
+                                    return Promise.resolve();
+                                },
+                            }),
                         ]}
+                        preFillValue={form.getFieldValue('amount')}
                         disabled={isUpdate}
                     />
                 </Col>
@@ -178,6 +221,33 @@ const PaymentForm = ({ form, initialValue = {}, isUpdate,entity }) => {
                         width={"25vw"}
                     />
                 </Col>
+                <Col span={24}>
+                    <FormItemCol
+                        label="Quote No"
+                        name="quoteNo"
+                        required={paymentType === "ADVANCE" || paymentType === "AFTER_DISPATCH"}
+                        labelAlign="left"
+                        labelCol={{ span: 12 }}
+                        width={"25vw"}
+                        type={"number"}
+                        preFillValue={form.getFieldValue("quoteNo")}
+                        rules={[
+                            {
+                                validator(_, value) {
+                                    if (["ADVANCE", "AFTER_DISPATCH"].includes(paymentType)
+                                        && (value === undefined || value === null || value <= 0)) {
+                                        return Promise.reject(new Error("Quote No is required"));
+                                    }
+                                    if (value !== undefined && value !== null && value <= 0) {
+                                        return Promise.reject(new Error("Enter a valid quote number"));
+                                    }
+                                    return Promise.resolve();
+                                },
+                            },
+                        ]}
+                    />
+                </Col>
+               
             </Row>
         </div>
     );

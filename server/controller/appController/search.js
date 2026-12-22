@@ -1,18 +1,155 @@
 import checkDbForEntity from "../../Helper/databaseSelector.js";
 import { getFinancialYearRange } from "../../Helper/timehelper.js";
 
+const escapeRegex = (text) =>
+    text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/** Per-entity fields on the document + related customer/vendor lookup */
+const ENTITY_SEARCH_CONFIG = {
+    invoices: {
+        numberFields: ["no"],
+        stringFields: ["status", "type", "bank"],
+        customerRef: true,
+    },
+    cashinvoices: {
+        numberFields: ["no"],
+        stringFields: ["status", "type", "bank"],
+        customerRef: true,
+    },
+    quotations: {
+        numberFields: ["no"],
+        stringFields: ["status", "type"],
+        customerRef: true,
+        extraStringFields: ["temCustomerName"],
+    },
+    challans: {
+        numberFields: ["no"],
+        stringFields: ["type", "status"],
+        customerRef: true,
+    },
+    purchases: {
+        numberFields: ["no"],
+        stringFields: ["status", "type"],
+        vendorRef: true,
+    },
+    paymentsreceived: {
+        numberFields: ["no"],
+        stringFields: ["paymentMode", "ref", "bank"],
+        customerRef: true,
+    },
+    paymentsmade: {
+        numberFields: ["no"],
+        stringFields: ["paymentMode", "ref", "bank"],
+        vendorRef: true,
+    },
+    expenses: {
+        numberFields: ["no"],
+        stringFields: ["status", "type", "bank"],
+        vendorRef: true,
+    },
+    workorders: {
+        numberFields: ["no"],
+        stringFields: ["type", "status"],
+        customerRef: true,
+    },
+    products: {
+        stringFields: ["name", "category", "brand", "code", "description"],
+    },
+    leads: {
+        stringFields: ["name", "company", "email", "phone", "source", "status"],
+    },
+    customers: {
+        stringFields: [
+            "name",
+            "contactPerson",
+            "email",
+            "gstNo",
+            "panNo",
+        ],
+        numberFields: ["phone"],
+    },
+    vendors: {
+        stringFields: [
+            "name",
+            "contactPerson",
+            "email",
+            "gstNo",
+            "panNo",
+        ],
+        numberFields: ["phone"],
+    },
+};
+
+const buildSearchOrConditions = async (entity, tenantId, searchText) => {
+    const config = ENTITY_SEARCH_CONFIG[entity];
+    if (!config || !searchText?.trim()) {
+        return [];
+    }
+
+    const trimmed = searchText.trim();
+    const regex = new RegExp(escapeRegex(trimmed), "i");
+    const or = [];
+
+    for (const field of config.stringFields || []) {
+        or.push({ [field]: regex });
+    }
+
+    for (const field of config.extraStringFields || []) {
+        or.push({ [field]: regex });
+    }
+
+    const digitsOnly = trimmed.replace(/\D/g, "");
+    if (digitsOnly.length > 0) {
+        for (const field of config.numberFields || []) {
+            or.push({
+                $expr: {
+                    $regexMatch: {
+                        input: { $toString: `$${field}` },
+                        regex: digitsOnly,
+                    },
+                },
+            });
+        }
+    }
+
+    if (config.customerRef) {
+        const Customer = checkDbForEntity("customers");
+        const customerIds = await Customer.distinct("_id", {
+            tenantId,
+            $or: [
+                { name: regex },
+                { contactPerson: regex },
+                { email: regex },
+                { gstNo: regex },
+            ],
+        });
+        if (customerIds.length) {
+            or.push({ customer: { $in: customerIds } });
+        }
+    }
+
+    if (config.vendorRef) {
+        const Vendor = checkDbForEntity("vendors");
+        const vendorIds = await Vendor.distinct("_id", {
+            tenantId,
+            $or: [
+                { name: regex },
+                { contactPerson: regex },
+                { email: regex },
+                { gstNo: regex },
+            ],
+        });
+        if (vendorIds.length) {
+            or.push({ vendor: { $in: vendorIds } });
+        }
+    }
+
+    return or;
+};
+
 const search = async (req, res) => {
-
     try {
-
-        const {
-            entity,
-            search,
-            date,
-            status,
-            bank
-        } = req.query;
-
+        const { entity, search, date, status, bank } = req.query;
         const tenantId = req.tenantId;
 
         if (!entity) {
@@ -21,72 +158,19 @@ const search = async (req, res) => {
             });
         }
 
-        const searchText =
-            search?.trim().toLowerCase() || "";
+        const Model = checkDbForEntity(entity);
+        if (!Model) {
+            return res.status(400).json({
+                success: 0,
+                message: `Unknown entity: ${entity}`,
+            });
+        }
 
-        const extractedNumber =
-            searchText.match(/\d+/)?.[0];
-
-        const isNumberSearch =
-            extractedNumber &&
-            !isNaN(Number(extractedNumber));
-
-        const Model =
-            checkDbForEntity(entity);
-
-
-        const searchableFields = {
-
-            invoice: [
-                "no",
-                "type",
-                "status",
-            ],
-
-            quotation: [
-                "no",
-                "type",
-                "status",
-            ],
-
-            challan: [
-                "no",
-                "type",
-            ],
-
-            purchase: [
-                "no",
-                "status",
-            ],
-
-            products: [
-                "name",
-                "category",
-                "brand",
-            ],
-
-            workorders: [
-                "type",
-                "no",
-            ],
-
-        };
-
-        const fieldsToSearch =
-            searchableFields[entity] || [];
-
-        let query = {
-            tenantId,
-        };
-
+        const query = { tenantId };
 
         if (date) {
-
-            const range =
-                getFinancialYearRange(date);
-
+            const range = getFinancialYearRange(date);
             if (range) {
-
                 query.createdAt = {
                     $gte: range.startDate,
                     $lte: range.endDate,
@@ -97,133 +181,49 @@ const search = async (req, res) => {
         if (status) {
             query.status = status;
         }
-        
-        if(bank){
-            query.bank= bank;
+
+        if (bank) {
+            query.bank = bank;
         }
 
-        let data = await Model.find(query)
+        const searchText = search?.trim() || "";
+        if (searchText) {
+            const orConditions = await buildSearchOrConditions(
+                entity,
+                tenantId,
+                searchText
+            );
+            if (orConditions.length === 0) {
+                return res.json({ success: 1, data: [] });
+            }
+            query.$or = orConditions;
+        }
 
+        const data = await Model.find(query)
             .populate([
                 {
                     path: "customer",
-                    select: "name",
-                    options: {
-                        strictPopulate: false,
-                    },
+                    select: "name phone email",
+                    options: { strictPopulate: false },
                 },
                 {
                     path: "vendor",
-                    select: "name",
-                    options: {
-                        strictPopulate: false,
-                    },
+                    select: "name phone email",
+                    options: { strictPopulate: false },
                 },
             ])
-
-            .sort({
-                _id: -1,
-            })
-
+            .sort({ _id: -1 })
             .lean();
 
-        if (searchText) {
-
-            data = data.filter((item) => {
-
-                if (isNumberSearch) {
-
-                    const itemNo =
-                        item?.no?.toString() || "";
-
-                    return itemNo.includes(
-                        extractedNumber
-                    );
-                }
-
-
-                let data1 = "";
-                let data2 = "";
-
-                if (
-                    entity === "customers" ||
-                    entity === "vendors"
-                ) {
-
-                    data1 =
-                        item?.name?.toLowerCase() || "";
-
-                    data2 =
-                        item?.name?.toLowerCase() || "";
-
-                } else {
-
-                    data1 =
-                        item?.customer?.name?.toLowerCase() || "";
-
-                    data2 =
-                        item?.vendor?.name?.toLowerCase() || "";
-                }
-
-
-                if (
-                    data1.includes(searchText) ||
-                    data2.includes(searchText)
-                ) {
-                    return true;
-                }
-
-                for (const field of fieldsToSearch) {
-
-                    const value = item[field];
-
-
-                    if (
-                        typeof value === "string" &&
-                        value
-                            .toLowerCase()
-                            .includes(searchText)
-                    ) {
-                        return true;
-                    }
-
-
-                    if (
-                        typeof value === "number" &&
-                        value
-                            .toString()
-                            .includes(searchText)
-                    ) {
-                        return true;
-                    }
-                }
-
-                return false;
-            });
-        }
-
         return res.json({
-
             success: 1,
-
             data,
-
         });
-
     } catch (error) {
-
-        console.error(
-            "Search API error:",
-            error
-        );
-
+        console.error("Search API error:", error);
         return res.status(500).json({
-
             success: 0,
-
-            message:
-                "Internal Server Error",
-
+            message: "Internal Server Error",
         });
     }
 };

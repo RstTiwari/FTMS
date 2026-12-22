@@ -11,6 +11,7 @@ const ExpenseDetails = ({ values }) => {
       <Descriptions column={1} bordered>
         <Descriptions.Item label="Expense No">{values?.no || ''}</Descriptions.Item>
         <Descriptions.Item label="Category Name">{values?.categoryName || ""}</Descriptions.Item>
+        <Descriptions.Item label="Note">{values?.note || ""}</Descriptions.Item>
         <Descriptions.Item label="Expense Date">{jsDateIntoDayjsDate(values?.expenseDate)}</Descriptions.Item>
         <Descriptions.Item label="Amount">{values?.amount.toFixed(2) || ""}</Descriptions.Item>
         <Descriptions.Item label="Receipt">
