@@ -12,6 +12,24 @@
   display: none;
 }
 
+.status-table-btn.ant-btn {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.status-table-btn.ant-btn:hover,
+.status-table-btn.ant-btn:focus,
+.status-table-btn.ant-btn:focus-visible,
+.status-table-btn.ant-btn:active {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: var(--status-bg) !important;
+  color: var(--status-color) !important;
+}
+
+
 
 @media (prefers-reduced-motion: no-preference) {
   .App-logo {

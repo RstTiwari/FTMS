@@ -251,7 +251,13 @@ const CustomInput = ({
             );
         case "selectcomponent":
             return (
-               <SelectComponent  form={form} name={fieldName} options ={options} entity={entity}/>
+               <SelectComponent
+                    form={form}
+                    name={fieldName}
+                    options={options}
+                    entity={entity}
+                    preFillValue={preFillValue}
+               />
             );
         case "bank":
             return (

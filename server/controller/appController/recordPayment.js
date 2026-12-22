@@ -11,6 +11,7 @@ const recordPayment = async (req, res, next) => {
         let tenantId = req.tenantId;
         values.tenantId = tenantId;
         // Create the payment record first
+        console.log("recordPayment -> values", values);
         const PaymentDatabase = checkDbForEntity(entity);
         const payment = new PaymentDatabase(values);
         await payment.save({ req });
@@ -18,11 +19,17 @@ const recordPayment = async (req, res, next) => {
         if (entity === "paymentsreceived") {
             // Fetch the customer's invoices ordered by oldest first and by status
             let InvoiceDatabase = checkDbForEntity("invoices"); // Fixed typo "invocies" to "invoices"
-            const invoices = await InvoiceDatabase.find({
-                customer: id, // Use the correct customerId
+            const invoiceFilter = {
+                customer: id,
                 tenantId: tenantId,
                 status: { $in: ["DRAFT", "PARTIALLY_RECEIVED"] },
-            }).sort({ createdAt: 1 });
+            };
+
+            if (values.quoteNo) {
+                invoiceFilter.no = values.quoteNo;
+            }
+
+            const invoices = await InvoiceDatabase.find(invoiceFilter).sort({ createdAt: 1 });
 
             let remainingAmount = values.amount; // Use payment amount from request
 

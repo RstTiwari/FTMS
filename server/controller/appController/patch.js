@@ -1,13 +1,35 @@
 import checkDbForEntity from "../../Helper/databaseSelector.js";
+import { applyEntityStatusUpdate } from "../../Helper/entityStatusUpdate.js";
 
 const patch = async (req, res, next) => {
     try {
         const { action, keyName, values, id } = req.body;
         let {entity} = req.query;
         let tenantId = req.tenantId;
-        if (!action || !keyName || !values || !id || !entity || !tenantId) {
+        if (!action || !keyName || values === undefined || values === null || !id || !entity || !tenantId) {
             throw new Error("Invalid Payload");
         }
+
+        if (
+            action === "set" &&
+            keyName === "status" &&
+            (entity === "quotations" || entity === "invoices")
+        ) {
+            const result = await applyEntityStatusUpdate({
+                entity,
+                tenantId,
+                id,
+                status: values,
+            });
+            return res.status(200).json({
+                success: 1,
+                result,
+                message: result.unchanged
+                    ? "Status is already up to date"
+                    : "Status updated successfully",
+            });
+        }
+
         let filter = { _id: id, tenantId: tenantId };
 
         if (entity === "tenant") {

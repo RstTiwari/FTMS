@@ -1,16 +1,18 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Select } from "antd";
 
-const SelectComponent = ({ options = [], form, name, entity }) => {
-    const [value,setValue] = useState(form.getFieldValue(name))
-    console.log(value,"value")
-        const handleChange = (value) => {
-        form.setFieldsValue({ [name]: value });
-        setValue(value)
-        console.log("ent",entity,value  )
-        if (entity === "quotations" && value == "PERFORMA INVOICE") {
+const SelectComponent = ({ options = [], form, name, entity, preFillValue }) => {
+    const [value, setValue] = useState(preFillValue ?? form?.getFieldValue?.(name));
+
+    useEffect(() => {
+        setValue(preFillValue ?? form?.getFieldValue?.(name));
+    }, [preFillValue, form, name]);
+
+    const handleChange = (nextValue) => {
+        setValue(nextValue);
+        if (form?.setFieldsValue) {
+            form.setFieldsValue({ [name]: nextValue });
         }
-        console.log(form.getFieldsValue(),"==")
     };
 
     return (
@@ -20,6 +22,7 @@ const SelectComponent = ({ options = [], form, name, entity }) => {
             dropdownStyle={{ textAlign: "left" }}
             options={options}
             onChange={handleChange}
+            allowClear
         />
     );
 };

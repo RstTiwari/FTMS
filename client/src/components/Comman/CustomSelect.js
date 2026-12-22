@@ -44,6 +44,7 @@ CustomerSelect = ({
         setIsLoading(false);
         NotificationHandler.error("Failed to fetch data");
       } else {
+        console.log(response.result, "response.result");
         setOptions(response.result);
         // Cache the response for the current entityName
         cachedDataRef.current[entityName] = response.result;
@@ -94,59 +95,42 @@ CustomerSelect = ({
   return (
     <>
       {!open ? (
-        <AutoComplete
-          value={value ? value : ""}
-          options={options}
-          onChange={handleChange}
-          style={{ width: width }}
-          onClick={()=>{}}
-          bodyStyle={{
-            textAlign: "left",
+       <AutoComplete
+  value={value ? value : ""}
+  options={options}
+  notFoundContent={<span>No options yet</span>}
+  onChange={handleChange}
+  style={{ width: width }}
+  getPopupContainer={(trigger) => document.body}
+  dropdownStyle={{ position: "fixed", zIndex: 20000000 }}
+  dropdownRender={(menu) => (
+    <>
+      <div
+        style={{
+          maxHeight: "200px",
+          overflow: "auto",
+        }}
+      >
+        {menu}
+      </div>
+      <Divider style={{ margin: "8px 0" }} />
+      <Space style={{ padding: "0 8px 4px" }}>
+        <CustomButton
+          text={"ADD NEW"}
+          details={true}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => {
+            setOpen(true);
           }}
-          onDropdownVisibleChange={(open) => {
-            if (open) {
-               console.log("opened")
-            }
-          }}
-          getPopupContainer={(trigger) => document.body}
-          dropdownStyle={{ position: "fixed", zIndex: 20000000 }}
-          dropdownRender={(menu) => {
-          return (
-              <>
-                  <>
-                      <div
-                          style={{
-                              maxHeight: "200px",
-                              overflow: "auto",
-                          }}
-                      >
-                          {menu}
-                      </div>
-                      <Divider
-                          style={{
-                              margin: "8px 0",
-                          }}
-                      />
-                      <Space
-                          style={{
-                              padding: "0 8px 4px",
-                          }}
-                      >
-                          <CustomButton
-                              text={"ADD NEW"}
-                              details={true}
-                              onClick={() => {
-                                  setOpen(!open);
-                              }}
-                          />
-                          
-                      </Space>
-                  </>
-              </>
-          );
-          }}
-          onPressEnter={(e)=>{e.preventDefault()}}
         />
+      </Space>
+    </>
+  )}
+  onPressEnter={(e) => {
+    e.preventDefault();
+  }}
+/>
+
       ) : (
         <Modal
           title={<h4> ADD NEW {entity.toUpperCase()}</h4>}

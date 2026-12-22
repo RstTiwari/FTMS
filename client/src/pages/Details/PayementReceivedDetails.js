@@ -31,6 +31,12 @@ const PaymentDetails = ({ values }) => {
               weight={100}
             />
           </Descriptions.Item>
+          <Descriptions.Item label="Quote / Invoice No">
+            {values?.quoteNo || ""}
+          </Descriptions.Item>
+          <Descriptions.Item label="Payment Type">
+            {values?.paymentType === "AFTER_DISPATCH" ? "AFTER DISPATCH" : values?.paymentType || ""}
+          </Descriptions.Item>
         </Descriptions>
       </Card>
     );

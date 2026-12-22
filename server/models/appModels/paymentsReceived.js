@@ -24,6 +24,7 @@ const paymentsSchema = new mongoose.Schema(
         },
         paymentMode: {
             type: String,
+            required: true,
         },
         ref: {
             type: String,
@@ -51,6 +52,15 @@ const paymentsSchema = new mongoose.Schema(
           bank:{
             type:String,
             required:true
+        },
+        quoteNo: {
+            type: Number,
+            min: 1,
+        },
+        paymentType: {
+            type: String,
+            required: true,
+            enum: ["ADVANCE", "AFTER_DISPATCH", "OTHER"],
         },
     },
     { timestamps: true }
@@ -106,6 +116,27 @@ paymentsSchema.post("updateOne", async function (doc, next) {
     } catch (error) {
         next(error); // Calling the Error middleware
     }
+});
+
+paymentsSchema.pre("validate", function(next) {
+    const requiresQuote = ["ADVANCE", "AFTER_DISPATCH"].includes(this.paymentType);
+
+    if (requiresQuote && (!this.quoteNo || Number(this.quoteNo) <= 0)) {
+        return next(new Error("Quote No is required"));
+    }
+    if (this.quoteNo !== undefined && this.quoteNo !== null && Number(this.quoteNo) <= 0) {
+        return next(new Error("Enter a valid quote number"));
+    }
+    if (this.paymentType === "ADVANCE" && (!this.amount || Number(this.amount) <= 0)) {
+        return next(new Error("Advance amount must be greater than zero"));
+    }
+    if (this.paymentType === "OTHER" && (!this.amount || Number(this.amount) <= 0)) {
+        return next(new Error("Other payment amount cannot be zero"));
+    }
+    if (this.amount !== undefined && Number(this.amount) < 0) {
+        return next(new Error("Amount cannot be negative"));
+    }
+    next();
 });
 
 export default mongoose.model(

@@ -83,7 +83,16 @@ const DetailsLayout = () => {
         setShow(true);
     };
 
-    const statusOptions = ["DRAFT", "PARTIAL PAID", "FULLY PAID"];
+    const statusOptions =
+        entity === "quotations"
+            ? ["DRAFT", "SEND_TO_CLIENT", "FINALIZED"]
+            : [
+                  "DRAFT",
+                  "SENT_TO_CLIENT",
+                  "PARTIALLY_RECEIVED",
+                  "FULL_RECEIVED",
+                  "CANCELLED",
+              ];
 
     const onTableChange = (pagination) => {
         const { current: pageNo, pageSize } = pagination;
@@ -212,7 +221,7 @@ const handleBankChange = (value) => {
                         }))}
                     />
 
-                    {entity === "invoices" && (
+                    {(entity === "invoices" || entity === "quotations") && (
                         <Select
                             placeholder="Status"
                             style={{ width: 180 }}
@@ -220,7 +229,7 @@ const handleBankChange = (value) => {
                             value={selectedStatus || undefined}
                             onChange={handleStatusChange}
                             options={statusOptions.map((s) => ({
-                                label: s,
+                                label: s.replace(/_/g, " "),
                                 value: s,
                             }))}
                         />
@@ -248,7 +257,15 @@ const handleBankChange = (value) => {
                 </div>
 
                 <CustomTable
-                    columns={dataForTable.getColumns(details)}
+                    columns={dataForTable.getColumns(details, {
+                        onStatusUpdated: () => {
+                            if (isFiltering) {
+                                refetchSearch();
+                            } else {
+                                fetchData();
+                            }
+                        },
+                    })}
                     dataSource={isFiltering ? searchResults : data}
                     isLoading={isFiltering ? searchLoading : isLoading}
                     onTableChange={onTableChange}
