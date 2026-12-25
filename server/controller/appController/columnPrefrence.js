@@ -6,6 +6,7 @@ export const getOrCreateColumnPreferences = async (req, res, next) => {
         const { tenantId, entity } = req.query; // Assuming you're passing tenantId and entity in the request body
         let columnPrefDb = checkDbForEntity("columnPreference");
         let preferences = await columnPrefDb.findOne({ tenantId, entity });
+        console.log(preferences, "==");
 
         // If no preferences found, create default ones
         if (!preferences) {
