@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect } from "react";
 import {
-  SettingOutlined,
   UserOutlined,
   LogoutOutlined,
+  PlusOutlined,
+  MenuOutlined,
 } from "@ant-design/icons";
 import {
   Layout,
@@ -14,26 +15,39 @@ import {
   Image,
 } from "antd";
 import { useAuth } from "state/AuthProvider";
-import SettingSidebar from "pages/Setting/SettingSidebar";
-import SettingList from "../pages/Setting/SettingList";
 import { useCookies } from "react-cookie";
+import { useNavigate } from "react-router-dom";
+import { canWriteEntity, visibleTransactions } from "Helper/roleAccess";
 
 const { Header } = Layout;
 
-const NavBar = ({ width }) => {
+const NavBar = ({ width, profile, isMobile, onMenuClick }) => {
   const { removeLocalData } = useAuth();
-  const [openSettingSideBar, setOpenSettingSidebar] = useState(false);
   const [cookies, setCookie, removeCookie] = useCookies(["profile", "token"]);
   const isLaptop = window.innerWidth >= 900;
+  const navigate = useNavigate();
+  const currentProfile = profile || cookies.profile;
+  const tenantId = currentProfile?.tenant?.tenantId;
+  const saleItems = visibleTransactions(currentProfile).filter(
+    (item) => item.group === "sale" && canWriteEntity(currentProfile, item.entity)
+  );
+  const purchaseItems = visibleTransactions(currentProfile).filter(
+    (item) =>
+      item.group === "purchase" && canWriteEntity(currentProfile, item.entity)
+  );
+  const moreItems = [...saleItems, ...purchaseItems];
 
-  // Handle logout by removing profile and token from cookies
+  const openCreate = (entity) => {
+    if (!tenantId || !entity) return;
+    navigate(`/app/${tenantId}/${entity}/1/10?new=1`);
+  };
+
   const handleLogout = () => {
     removeLocalData("token");
     removeLocalData("profile");
     removeCookie("profile");
   };
 
-  // Menu for user dropdown (profile and logout)
   const menu = (
     <Menu style={{ width: 150 }}>
       <Menu.Item key="user" icon={<UserOutlined />}>
@@ -54,12 +68,15 @@ const NavBar = ({ width }) => {
     </Menu>
   );
 
-  // Effect hook to detect changes in cookies.profile
   useEffect(() => {
     if (cookies.profile) {
       console.log("Updated Profile from Cookies: ", cookies.profile);
     }
-  }, [cookies.profile]); // Re-run when profile in cookies changes
+  }, [cookies.profile]);
+
+  const saleTarget = saleItems.find((item) => item.entity === "invoices") || saleItems[0];
+  const purchaseTarget =
+    purchaseItems.find((item) => item.entity === "purchases") || purchaseItems[0];
 
   return (
       <Header
@@ -69,9 +86,9 @@ const NavBar = ({ width }) => {
               zIndex: 1000,
               height: "48px",
               width: width,
-              backgroundColor: "#ededf7",
+              backgroundColor: "#ffffff",
               borderBottom: "1px solid #f0f0f0",
-              padding: "0 24px",
+              padding: "0 16px",
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
@@ -83,32 +100,31 @@ const NavBar = ({ width }) => {
                   display: "flex",
                   alignItems: "center",
                   flexGrow: 1,
-                  justifyContent: "center",
               }}
           >
+              {isMobile && (
+                  <Button
+                      type="text"
+                      icon={<MenuOutlined />}
+                      onClick={onMenuClick}
+                  />
+              )}
               {isLaptop && (
                   <>
-                      {
-                          // Use cookies.profile logo if it's available
-                          cookies?.profile?.user?.logo ? (
-                              <>
-                                  <Image
-                                      src={cookies.profile?.user?.logo} // Default fallback image if no logo in cookies
-                                      alt="Company Logo"
-                                      size="small"
-                                      preview={false}
-                                      style={{
-                                          marginRight: 8,
-                                          width: 35,
-                                          height: 35,
-                                          borderRadius: "10px",
-                                      }}
-                                  />
-                              </>
-                          ) : (
-                              <></>
-                          )
-                      }
+                      {cookies?.profile?.user?.logo ? (
+                          <Image
+                              src={cookies.profile?.user?.logo}
+                              alt="Company Logo"
+                              size="small"
+                              preview={false}
+                              style={{
+                                  marginRight: 8,
+                                  width: 35,
+                                  height: 35,
+                                  borderRadius: "10px",
+                              }}
+                          />
+                      ) : null}
 
                       <Typography.Text
                           style={{
@@ -119,26 +135,46 @@ const NavBar = ({ width }) => {
                           }}
                       >
                           {cookies.profile?.user?.companyName}
-                          {/* Fallback to default name if cookies are empty */}
                       </Typography.Text>
                   </>
               )}
           </div>
 
-          <div
-              className="right"
-              style={{ display: "flex", alignItems: "center" }}
-          >
-              <Button
-                  icon={<SettingOutlined />}
-                  onClick={() => setOpenSettingSidebar(!openSettingSideBar)}
-                  style={{
-                      color: "#333",
-                      border: "none",
-                      background: "transparent",
-                      marginRight: "1rem",
-                  }}
-              />
+          <div className="right vyapar-nav-actions">
+              {saleTarget && (
+                  <button
+                      type="button"
+                      className="vyapar-nav-add vyapar-nav-add--sale"
+                      onClick={() => openCreate(saleTarget.entity)}
+                  >
+                      <PlusOutlined /> Add Sale
+                  </button>
+              )}
+              {purchaseTarget && (
+                  <button
+                      type="button"
+                      className="vyapar-nav-add vyapar-nav-add--purchase"
+                      onClick={() => openCreate(purchaseTarget.entity)}
+                  >
+                      <PlusOutlined /> Add Purchase
+                  </button>
+              )}
+              {moreItems.length > 0 && (
+                  <Dropdown
+                      menu={{
+                          items: moreItems.map((item) => ({
+                              key: item.entity,
+                              label: item.addLabel,
+                          })),
+                          onClick: ({ key }) => openCreate(key),
+                      }}
+                      trigger={["click"]}
+                  >
+                      <button type="button" className="vyapar-nav-add vyapar-nav-add--more">
+                          <PlusOutlined /> Add More
+                      </button>
+                  </Dropdown>
+              )}
 
               <Dropdown overlay={menu} trigger={["click"]}>
                   <Avatar
@@ -147,17 +183,6 @@ const NavBar = ({ width }) => {
                   />
               </Dropdown>
           </div>
-
-          <SettingSidebar
-              open={openSettingSideBar}
-              setOpen={setOpenSettingSidebar}
-              children={
-                  <SettingList
-                      closeSideBar={openSettingSideBar}
-                      setCloseSideBar={setOpenSettingSidebar}
-                  />
-              }
-          />
       </Header>
   );
 };

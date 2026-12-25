@@ -21,13 +21,15 @@ const tenantData = new mongoose.Schema(
             {
                 key: { type: String, required: true },
                 label: { type: String, required: true },
-                icon: { type: String, required: true }, // Storing icon as string reference, update based on how you handle icons
+                icon: { type: String, required: true },
+                status: { type: Boolean, default: true },
                 children: [
                     {
                         key: { type: String },
                         label: { type: String },
+                        status: { type: Boolean, default: true },
                     },
-                ], // Embeidng the Document
+                ],
             },
         ],
     },

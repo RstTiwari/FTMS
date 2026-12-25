@@ -5,7 +5,8 @@ import MoreActionDropDownData from "Data/MoreActionDropDownData";
 import StatusTableSelect from "components/Comman/StatusTableSelect";
 import { jsDateIntoDayjsDate } from "Helper/EpochConveter";
 import { normalizeStatusValue } from "Helper/entityStatus";
-import { Image } from "antd";
+import { Image, Input, Button } from "antd";
+import { FilterOutlined } from "@ant-design/icons";
 
 const text = (value, details) => (
     <Taglabel type="text" text={value || "—"} details={details} />
@@ -24,6 +25,29 @@ const amount = (value, details) => (
 const date = (value, details) =>
     text(value ? jsDateIntoDayjsDate(value) : "—", details);
 
+const dateTime = (value) => {
+    if (!value) return "—";
+    const parsed = new Date(value);
+    if (Number.isNaN(parsed.getTime())) return "—";
+    return parsed.toLocaleString("en-IN", {
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+    });
+};
+
+const money = (value) => {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return "—";
+    return number.toLocaleString("en-IN", {
+        style: "currency",
+        currency: "INR",
+        maximumFractionDigits: 0,
+    });
+};
+
 const party = (value, details) => (
     <Taglabel type="customer" text={value || "—"} details={details} />
 );
@@ -39,7 +63,7 @@ const docNo = (record) => (
 const statusCell = (entity, record, details, handlers) => {
     if (
         !details &&
-        ["quotations", "invoices", "cashinvoices"].includes(entity)
+        ["quotations", "invoices", "cashinvoices", "proformainvoices"].includes(entity)
     ) {
         return (
             <StatusTableSelect
@@ -56,6 +80,7 @@ const statusCell = (entity, record, details, handlers) => {
 const COLUMN_RENDERERS = {
     customers: {
         name: (r, d) => party(r.name, d),
+        type: (r, d) => text(r.type || "CUSTOMER", d),
         contactPerson: (r, d) => text(r.contactPerson, d),
         phone: (r, d) => text(r.phone, d),
         email: (r, d) => text(r.email, d),
@@ -108,14 +133,17 @@ const COLUMN_RENDERERS = {
     invoices: {
         no: (r) => docNo(r),
         customer: (r, d) => party(r.customer?.name, d),
-        invoiceDate: (r, d) => date(r.invoiceDate, d),
+        invoiceDate: (r) => text(dateTime(r.invoiceDate)),
         dueDate: (r, d) => date(r.dueDate, d),
         status: (r, d, e, h) => statusCell("invoices", r, d, h),
         bank: (r, d) => text(r.bank, d),
+        transaction: (r, d) => text(r.type || "Sale", d),
+        paymentType: (r, d) => text(r.bank || "Cash", d),
+        balance: (r) => text(money((r.grandTotal || 0) - (r.paymentReceived || 0))),
         grossTotal: (r, d) => amount(r.grossTotal, d),
         taxAmount: (r, d) => amount(r.taxAmount, d),
-        grandTotal: (r, d) => amount(r.grandTotal, d),
-        paymentReceived: (r, d) => amount(r.paymentReceived, d),
+        grandTotal: (r) => text(money(r.grandTotal)),
+        paymentReceived: (r) => text(money(r.paymentReceived)),
         type: (r, d) => text(r.type, d),
         vehicleNo: (r, d) => text(r.vehicleNo, d),
         createdAt: (r, d) => date(r.createdAt, d),
@@ -126,6 +154,21 @@ const COLUMN_RENDERERS = {
         invoiceDate: (r, d) => date(r.invoiceDate, d),
         dueDate: (r, d) => date(r.dueDate, d),
         status: (r, d, e, h) => statusCell("cashinvoices", r, d, h),
+        bank: (r, d) => text(r.bank, d),
+        grossTotal: (r, d) => amount(r.grossTotal, d),
+        taxAmount: (r, d) => amount(r.taxAmount, d),
+        grandTotal: (r, d) => amount(r.grandTotal, d),
+        paymentReceived: (r, d) => amount(r.paymentReceived, d),
+        type: (r, d) => text(r.type, d),
+        vehicleNo: (r, d) => text(r.vehicleNo, d),
+        createdAt: (r, d) => date(r.createdAt, d),
+    },
+    proformainvoices: {
+        no: (r) => docNo(r),
+        customer: (r, d) => party(r.customer?.name, d),
+        invoiceDate: (r, d) => date(r.invoiceDate, d),
+        dueDate: (r, d) => date(r.dueDate, d),
+        status: (r, d, e, h) => statusCell("proformainvoices", r, d, h),
         bank: (r, d) => text(r.bank, d),
         grossTotal: (r, d) => amount(r.grossTotal, d),
         taxAmount: (r, d) => amount(r.taxAmount, d),
@@ -252,6 +295,37 @@ export const buildListColumns = ({
             key: col.key,
             align: AMOUNT_KEYS.has(col.key) ? "right" : "left",
             width: AMOUNT_KEYS.has(col.key) ? 130 : 160,
+            filterIcon: (filtered) => (
+                <FilterOutlined style={{ color: filtered ? "#1677ff" : "#94a3b8" }} />
+            ),
+            filterDropdown: ({ setSelectedKeys, selectedKeys, confirm, clearFilters }) => (
+                <div style={{ padding: 8 }} onKeyDown={(e) => e.stopPropagation()}>
+                    <Input
+                        placeholder={`Filter ${col.label}`}
+                        value={selectedKeys[0]}
+                        onChange={(e) =>
+                            setSelectedKeys(e.target.value ? [e.target.value] : [])
+                        }
+                        onPressEnter={() => confirm()}
+                        style={{ marginBottom: 8, display: "block" }}
+                    />
+                    <Button type="link" size="small" onClick={() => confirm()}>
+                        Filter
+                    </Button>
+                    <Button
+                        type="link"
+                        size="small"
+                        onClick={() => {
+                            clearFilters?.();
+                            confirm();
+                        }}
+                    >
+                        Reset
+                    </Button>
+                </div>
+            ),
+            onFilter: (value, record) =>
+                JSON.stringify(record).toLowerCase().includes(String(value).toLowerCase()),
             render: (_, record) =>
                 renderers[col.key](record, details, entity, handlers),
         }));
@@ -268,6 +342,8 @@ export const buildListColumns = ({
                     entity={entity}
                     items={MoreActionDropDownData(entity)}
                     rowData={record}
+                    onChanged={handlers.onStatusUpdated}
+                    variant="vyapar"
                 />
             ),
         });

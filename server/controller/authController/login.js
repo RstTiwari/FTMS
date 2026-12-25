@@ -2,9 +2,8 @@ import joi from "joi";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import sendEmail from "./sendEmail.js";
-import tenSpecificData from "../../data/tenantData.js";
 import { resendEmailController } from "../EmailController/emailController.js";
-import { customizeSidebar } from "../../Helper/customizeSidebar.js";
+import { resolveUserSidebar } from "../../Helper/resolveSidebar.js";
 /**
  *
  * @param {*} req
@@ -127,10 +126,7 @@ const login = async (
         console.log(tenantId,"---")
         const tenantData = await tenantDb.findOne({ _id: tenantId });
         console.log(tenantData)
-        let sidebar = await tenSpecificData.sidebar;
-        if (user.role == "custom") {
-            sidebar = customizeSidebar(tenSpecificData.sidebar, user.permissions);
-        }
+        const sidebar = await resolveUserSidebar(user);
 
         return res.status(200).json({
             success: 1,
@@ -140,6 +136,7 @@ const login = async (
                     name: user?.name,
                     surname: user?.surname,
                     role: user?.role,
+                    permissions: user?.permissions || [],
                     email: user?.email,
                     photo: user?.photo,
                     companyName: tenantData?.companyName,

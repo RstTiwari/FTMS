@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Form, Row, Button, Col, Modal } from "antd";
+import { CloseOutlined } from "@ant-design/icons";
+import { collectPartyValues } from "Forms/App/CoustomersForm";
 import "../App.css";
 import { useAuth } from "state/AuthProvider";
 import { useParams } from "react-router-dom";
@@ -76,7 +78,9 @@ const UpdateCustomForm = ({ isModal = false, entity, id, closeModal }) => {
         }
     };
 
+    const isParty = entity === "customers";
     const handleFormUpdate = async (values) => {
+        if (isParty) values = collectPartyValues(form, values);
         // Checking if image contains image object and is updated
         if (values.hasOwnProperty("image")) {
             let image = values?.image;
@@ -143,12 +147,21 @@ const UpdateCustomForm = ({ isModal = false, entity, id, closeModal }) => {
             validateTrigger={unfilledField}
             requiredMark={false}
             layout={isModal ? "vertical" : "horizontal"}
+            className={entity === "customers" ? "party-modal" : undefined}
             style={{
                 flexGrow: 1,
                 display: "flex",
                 flexDirection: "column",
             }}
         >
+            {isParty ? (
+                <div className="party-modal-header">
+                    <h3>Edit Party</h3>
+                    <button type="button" className="party-modal-close" onClick={handleCloseModal}>
+                        <CloseOutlined />
+                    </button>
+                </div>
+            ) : (
             <Row align={"middle"}>
                 <Col span={12}>
                     <h3>{`EDIT ${fetchTitleName(entity).toUpperCase()}`}</h3>
@@ -168,8 +181,17 @@ const UpdateCustomForm = ({ isModal = false, entity, id, closeModal }) => {
                     {/* Trigger custom close logic */}
                 </Col>
             </Row>
+            )}
 
             <UpdateModule entity={entity} form={form} tenantDefaults={tenantDefaults} />
+            {isParty && (
+                <div className="party-modal-footer">
+                    <Button onClick={handleCloseModal}>Cancel</Button>
+                    <Button type="primary" htmlType="submit">
+                        Save
+                    </Button>
+                </div>
+            )}
         </Form>
     );
 };

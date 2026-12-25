@@ -1,37 +1,9 @@
-export const customizeSidebar = (sidebar, permissions) => {
-    let permissionObj = {};
+import { filterSidebarForTenantAndUser, mergeTenantSidebar } from "./resolveSidebar.js";
 
-    //Got the Object Updated
-    permissions.map((item) => {
-        permissionObj[item.entity] = true;
+export const customizeSidebar = (sidebar, permissions, user = {}) => {
+    const merged = mergeTenantSidebar(sidebar);
+    return filterSidebarForTenantAndUser(merged, {
+        ...user,
+        permissions: permissions || user.permissions || [],
     });
-
-    let customizedSidebar = [];
-    sidebar.map((item) => {
-        if (item.children && item.children.length > 0) {
-            let children = [];
-            item.children.map((childrenItem) => {
-                if (permissionObj[childrenItem.key]) {
-                    children.push({
-                        key: childrenItem.key,
-                        label: childrenItem.key,
-                    });
-                }
-            });
-
-            if (children.length > 0) {
-                customizedSidebar.push({
-                    key: item.key,
-                    label: item.label,
-                    children: children,
-                });
-            }
-        } else {
-            customizedSidebar.push({
-                key: item.key,
-                label: item.label,
-            });
-        }
-    });
-    return customizedSidebar;
 };

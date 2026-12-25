@@ -74,7 +74,13 @@ const tenantSchema = new mongoose.Schema(
         },
         bankDetails: [
             {
+                displayName: {
+                    type: String,
+                },
                 bankName: {
+                    type: String,
+                },
+                accountHolderName: {
                     type: String,
                 },
                 isPrimary: {
@@ -88,6 +94,24 @@ const tenantSchema = new mongoose.Schema(
                 },
                 ifscCode: {
                     type: String,
+                },
+                upiId: {
+                    type: String,
+                },
+                openingBalance: {
+                    type: Number,
+                    default: 0,
+                },
+                asOfDate: {
+                    type: Date,
+                },
+                printUpiQr: {
+                    type: Boolean,
+                    default: false,
+                },
+                printBankDetails: {
+                    type: Boolean,
+                    default: false,
                 },
             },
         ],

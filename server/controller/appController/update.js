@@ -1,4 +1,5 @@
 import checkDbForEntity from "../../Helper/databaseSelector.js";
+import { normalizePartyValues } from "../../Helper/normalizeParty.js";
 
 const update = async (req, res, next) => {
     try {
@@ -13,6 +14,10 @@ const update = async (req, res, next) => {
         let existingObj = await database.findOne(filter);
         if (!existingObj) {
             throw new Error(`No ${entity} data against this ${id}`);
+        }
+
+        if (entity === "customers" || entity === "vendors") {
+            normalizePartyValues(values);
         }
 
         // Now let compare the data in both coming existing

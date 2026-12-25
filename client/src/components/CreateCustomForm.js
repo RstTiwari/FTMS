@@ -1,5 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Button, Col, Divider, Form, message, Row, Modal } from "antd";
+import { CloseOutlined } from "@ant-design/icons";
+import { collectPartyValues } from "Forms/App/CoustomersForm";
 import { useParams } from "react-router-dom";
 import useFormActions from "Hook/useFormAction";
 
@@ -33,6 +35,8 @@ const CustomForm = ({
     const [data,setData] = useState(null)
     const { pdfGenerate } = useAuth();
     const [loading, setLoading] = useState(false); // Track loading state
+    const keepOpenRef = useRef(false);
+    const [partyFormKey, setPartyFormKey] = useState(0);
        const [tenantDefaults, setTenantDefaults] = useState({
             terms: [],
             specification: [],
@@ -93,7 +97,10 @@ const CustomForm = ({
     }, []);
 
     let isAdmin = entity === "user" ? true : false;
+    const isParty = entity === "customers";
+
     const handleFormFinish = async (values) => {
+        if (isParty) values = collectPartyValues(form, values);
         if (values.hasOwnProperty("image")) {
             let image = values?.image;
             if (typeof image === "object") {
@@ -112,7 +119,10 @@ const CustomForm = ({
                 values.image = response.result;
             }
         }
-        handleFormSubmit(values, isModal, passToModal, isAdmin);
+        const keepOpen = keepOpenRef.current;
+        await handleFormSubmit(values, isModal, passToModal, isAdmin, keepOpen);
+        keepOpenRef.current = false;
+        if (keepOpen) setPartyFormKey((key) => key + 1);
         setIsFormChanged(false); // Reset change flag after form submission
     };
 
@@ -175,12 +185,24 @@ Kindly find attached Quote for the Play Equipments/Indoor Equipments/ Soft Play 
                 message:defaultMessage
             }}
             onFinish={handleFormFinish}
-            onFinishFailed={validateFields}
+            onFinishFailed={() => {
+                keepOpenRef.current = false;
+                validateFields();
+            }}
             onValuesChange={handleValuesChange}
             validateTrigger={unfilledField}
             requiredMark={false}
             layout={"horizontal"}
+            className={isParty ? "party-modal" : undefined}
         >
+            {isParty ? (
+                <div className="party-modal-header">
+                    <h3>Add Party</h3>
+                    <button type="button" className="party-modal-close" onClick={handleCloseModal}>
+                        <CloseOutlined />
+                    </button>
+                </div>
+            ) : (
             <Row align={"middle"}>
                 <Col span={12}>
                     <h3>{`NEW ${fetchTitleName(entity)?.toUpperCase()}`}</h3>
@@ -221,8 +243,32 @@ Kindly find attached Quote for the Play Equipments/Indoor Equipments/ Soft Play 
                     <Button onClick={handleCloseModal}>CLOSE</Button>
                 </Col>
             </Row>
+            )}
 
-            <CustomFormItem entity={entity} form={form}  isModal={isModal}  tenantDefaults ={tenantDefaults}/>
+            <CustomFormItem key={partyFormKey} entity={entity} form={form}  isModal={isModal}  tenantDefaults ={tenantDefaults}/>
+            {isParty && (
+                <div className="party-modal-footer">
+                    <Button
+                        onClick={() => {
+                            keepOpenRef.current = true;
+                            form.submit();
+                        }}
+                        loading={isLoading}
+                    >
+                        Save & New
+                    </Button>
+                    <Button
+                        type="primary"
+                        onClick={() => {
+                            keepOpenRef.current = false;
+                            form.submit();
+                        }}
+                        loading={isLoading}
+                    >
+                        Save
+                    </Button>
+                </div>
+            )}
         </Form>
     );
 };

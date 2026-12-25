@@ -32,7 +32,9 @@ const UpdateModule = ({ entity, form,tenantDefaults }) => {
             break;
         case "invoices":
             componentToRender = <InvoicesFormItems form={form} entity={entity} />;
+            break;
         case "cashinvoices":
+        case "proformainvoices":
             componentToRender = <CashInvoice  form={form}  entity={entity}/>
             break;
         case "leads":

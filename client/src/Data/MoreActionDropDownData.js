@@ -16,6 +16,7 @@ export default function MoreActionDropDownData(entity) {
   if (
     entity === "invoices" ||
     entity ==="cashinvoices"||
+    entity ==="proformainvoices"||
     entity === "purchases" ||
     entity === "challans" ||
     entity === "quotations"

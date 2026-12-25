@@ -99,16 +99,16 @@ export const getOrCreateListColumnPreferences = async (req, res, next) => {
             scope: "list",
         });
 
-        const merged = mergeListColumnPreferences(
-            entity,
-            preferences?.preferences || []
-        );
+        const savedPreferences =
+            preferences?.layoutVersion === 2 ? preferences.preferences : [];
+        const merged = mergeListColumnPreferences(entity, savedPreferences);
 
         if (!preferences) {
             preferences = new columnPrefDb({
                 tenantId,
                 entity,
                 scope: "list",
+                layoutVersion: 2,
                 preferences: merged.map((col) => ({
                     label: col.label,
                     value: col.key,
@@ -117,6 +117,7 @@ export const getOrCreateListColumnPreferences = async (req, res, next) => {
             });
             await preferences.save();
         } else {
+            preferences.layoutVersion = 2;
             preferences.preferences = merged.map((col) => ({
                 label: col.label,
                 value: col.key,

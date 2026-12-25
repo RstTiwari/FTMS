@@ -15,22 +15,26 @@ const CustomDialog = ({
     width = "90%",
 }) => {
     useEffect(() => {}, []);
+    const isParty = entity === "customers" || entity === "vendors";
     return (
         <Modal
             open={show}
             footer={null}
             closeIcon={null}
             maskClosable={false}
-            width={width}
+            width={isParty ? 860 : width}
+            centered={isParty}
             bodyStyle={{
-                paddingRight: "15px",
-                height: height,
+                padding: isParty ? "0" : undefined,
+                paddingRight: isParty ? 0 : "15px",
+                height: isParty ? "auto" : height,
+                maxHeight: isParty ? "90vh" : undefined,
                 overflowY: "auto",
                 zIndex: 1000000,
             }}
             style={{
-                top: 0,
-                left: 50,
+                top: isParty ? undefined : 0,
+                left: isParty ? undefined : 50,
                 maxHeight: "100vh",
                 zIndex: 1000000,
             }}

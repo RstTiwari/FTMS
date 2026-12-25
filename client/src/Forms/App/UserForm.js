@@ -1,44 +1,28 @@
 import React, { useState, useEffect } from "react";
-import {
-    Form,
-    Input,
-    Button,
-    Checkbox,
-    Select,
-    notification,
-    Col,
-    Row,
-    Space,
-} from "antd";
-import { useCookies } from "react-cookie";
+import { Form, Select, Col, Row } from "antd";
 import FormItemCol from "components/Comman/FormItemCol";
 import Taglabel from "components/Comman/Taglabel";
 
-const { Option } = Select;
+const roleUsesPermissions = (role) => role === "custom" || role === "user";
 
 const UserForm = ({ form }) => {
-    const [loading, setLoading] = useState(false);
-    const [cookies, setCookie] = useCookies("");
-    const [custom, setCustom] = useState(null);
+    const [showPermissions, setShowPermissions] = useState(false);
 
     const handleItemsUpdate = (value, fieldName) => {
         if (fieldName === "role") {
-            setCustom(true);
             form.setFieldsValue({ role: value });
-        }
-
-        if (fieldName === "role" && value !== "custom") {
-            setCustom(false);
-            form.setFieldsValue({ permissions: [] });
+            const assignable = roleUsesPermissions(value);
+            setShowPermissions(assignable);
+            if (!assignable) {
+                form.setFieldsValue({ permissions: [] });
+            }
         }
     };
 
     useEffect(() => {
-        let checkCustom = form.getFieldValue("role");
-        if (checkCustom === "custom") {
-            setCustom(true);
-        }
-    }, [custom]);
+        const role = form.getFieldValue("role");
+        setShowPermissions(roleUsesPermissions(role));
+    }, [form]);
 
     return (
         <>
@@ -93,14 +77,21 @@ const UserForm = ({ form }) => {
                 </Form.Item>
             </Col>
 
-            {custom && (
+            {showPermissions && (
                 <FormItemCol
                     label="Permission"
                     name="permissions"
-                    required={true}
-                    rules={[
-                        { required: true, message: "Please Select the role!" },
-                    ]}
+                    required={form.getFieldValue("role") === "custom"}
+                    rules={
+                        form.getFieldValue("role") === "custom"
+                            ? [
+                                  {
+                                      required: true,
+                                      message: "Please Select the role!",
+                                  },
+                              ]
+                            : []
+                    }
                     width={"30vw"}
                     labelCol={{ span: 8 }}
                     labelAlign="left"

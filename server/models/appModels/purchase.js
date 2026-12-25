@@ -5,7 +5,7 @@ import { commentSaveHandler } from "../../Helper/CommentHelper.js";
 const purchaseOrderSchema = new mongoose.Schema({
     vendor: {
         type: mongoose.Schema.ObjectId,
-        ref: "vendors",
+        ref: "customer",
         autopopulate: true,
         required: true,
     },

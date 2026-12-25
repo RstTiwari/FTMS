@@ -1,8 +1,16 @@
 import checkDbForEntity from "../../Helper/databaseSelector.js";
+import { hydrateVendorField } from "../../Helper/hydrateVendor.js";
+import {
+    applyDateRange,
+    previousMonthRange,
+    summarizeList,
+    withMonthChange,
+} from "../../Helper/listQuery.js";
 
 const read = async (req, res, next) => {
     try {
-        let { entity, pageNo, pageSize } = req.body;
+        let { entity, pageNo, pageSize, fromDate, toDate, status, bank, search } =
+            req.body;
         let { id } = req.query;
         let tenantId = req.tenantId;
 
@@ -18,33 +26,60 @@ const read = async (req, res, next) => {
         if (id) {
             filter[keyToFilter] = id;
         }
+        if (status) filter.status = status;
+        if (bank) filter.bank = bank;
+        if (entity === "vendors") filter.type = "VENDOR";
+        if (entity === "salereturns") filter.type = "SALE RETURN";
+        applyDateRange(filter, entity === "salereturns" ? "invoices" : entity, fromDate, toDate);
 
         const dataBase = checkDbForEntity(entity);
-        let skip = (pageNo - 1) * pageSize;
-        let data = await dataBase
+        const populate = [
+            {
+                path: "customer",
+                select: "name phone email contactPerson gstNo panNo billingAddress shippingAddress",
+                options: { strictPopulate: false },
+            },
+        ];
+
+        let matched = await dataBase
             .find(filter)
             .sort({ _id: -1 })
-            .skip(skip)
-            .limit(pageSize)
-            .populate([
-                {
-                    path: "customer",
-                    select: "name phone email contactPerson gstNo panNo billingAddress shippingAddress",
-                    options: { strictPopulate: false },
-                },
-                {
-                    path: "vendor",
-                    select: "name phone email contactPerson gstNo panNo billingAddress shippingAddress",
-                    options: { strictPopulate: false },
-                },
-            ])
+            .populate(populate)
             .lean();
 
-        let total = await dataBase.countDocuments(filter);
+        await hydrateVendorField(matched);
+
+        if (search?.trim()) {
+            const needle = search.trim().toLowerCase();
+            matched = matched.filter((row) =>
+                JSON.stringify(row).toLowerCase().includes(needle)
+            );
+        }
+
+        const total = matched.length;
+        const currentSummary = summarizeList(entity, matched);
+        const lastMonth = previousMonthRange(fromDate);
+        const previousFilter = { tenantId };
+        if (id) previousFilter[keyToFilter] = id;
+        if (status) previousFilter.status = status;
+        if (bank) previousFilter.bank = bank;
+        applyDateRange(
+            previousFilter,
+            entity,
+            lastMonth.fromDate,
+            lastMonth.toDate
+        );
+        const previousRows = await dataBase.find(previousFilter).lean();
+        const previousSummary = summarizeList(entity, previousRows);
+        const summary = withMonthChange(currentSummary, previousSummary.total);
+        const skip = (Number(pageNo) - 1) * Number(pageSize);
+        const data = matched.slice(skip, skip + Number(pageSize));
+
         res.status(200).json({
             success: 1,
             result: data,
-            total: total,
+            total,
+            summary,
             message: ` ${entity} fetched SuccessFully`,
         });
     } catch (error) {

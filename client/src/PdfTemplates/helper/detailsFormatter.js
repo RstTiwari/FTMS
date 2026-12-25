@@ -35,6 +35,7 @@ export const customPageHeader = (entity, data, entityPrefix, organization) => {
             ];
             break;
             case "cashinvoices":
+            case "proformainvoices":
             array = [
                 {
                     label: "Cash Invoice No",
@@ -275,6 +276,7 @@ export const entityDetailsFormatter = (entity, data, organization) => {
             ];
             break;
         case "cashinvoices":
+        case "proformainvoices":
                  const cashInvmergedBillingAddress = [
                 billingAddress?.street1,
                 billingAddress?.street2,
@@ -765,6 +767,9 @@ export const entityNameFormatter = (entity) => {
             break;
         case "cashinvoices":
             entityName = "CASH INVOICE";
+            break;
+        case "proformainvoices":
+            entityName = "PROFORMA INVOICE";
             break;
         case "CASH INVOICE":
             entityName = "CASH INVOICE";

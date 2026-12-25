@@ -90,8 +90,8 @@ const Index = ({ entity, data }) => {
     let bankDetails = bankDetailsFormatter(type, organization?.bankDetails, organization.panNo, entityData);
     let entityName = entityNameFormatter(type);
     let taxValues = taxValuesForCgstAndSgst(entity, entityData);
-    let showBankDetailsAndTax = ["quotations", "invoices", "cashinvoices", "purchases"].includes(entity)
-    let showInvoiceTable = entity == "invoices" ? true : entity === 'cashinvoices' ? true : false
+    let showBankDetailsAndTax = ["quotations", "invoices", "cashinvoices", "proformainvoices", "purchases"].includes(entity)
+    let showInvoiceTable = entity == "invoices" ? true : entity === 'cashinvoices' || entity === 'proformainvoices' ? true : false
 
 
     return (

@@ -7,7 +7,8 @@ const col = (key, label, defaultVisible = true, locked = false) => ({
 
 export const LIST_COLUMNS = {
     customers: [
-        col("name", "Company Name", true, true),
+        col("name", "Party Name", true, true),
+        col("type", "Type"),
         col("contactPerson", "Contact Person"),
         col("phone", "Phone"),
         col("email", "Email"),
@@ -53,6 +54,24 @@ export const LIST_COLUMNS = {
         col("createdAt", "Created On", false),
     ],
     invoices: [
+        col("invoiceDate", "Date", true, true),
+        col("no", "Invoice No", true, true),
+        col("customer", "Party Name", true, true),
+        col("transaction", "Transaction"),
+        col("paymentType", "Payment Type"),
+        col("grandTotal", "Amount"),
+        col("balance", "Balance"),
+        col("status", "Status", false),
+        col("dueDate", "Due Date", false),
+        col("bank", "Bank", false),
+        col("grossTotal", "Gross Total", false),
+        col("taxAmount", "Tax Amount", false),
+        col("paymentReceived", "Received", false),
+        col("type", "Type", false),
+        col("vehicleNo", "Vehicle No", false),
+        col("createdAt", "Created On", false),
+    ],
+    cashinvoices: [
         col("no", "#No", true, true),
         col("customer", "Customer", true, true),
         col("invoiceDate", "Invoice Date"),
@@ -67,7 +86,7 @@ export const LIST_COLUMNS = {
         col("vehicleNo", "Vehicle No", false),
         col("createdAt", "Created On", false),
     ],
-    cashinvoices: [
+    proformainvoices: [
         col("no", "#No", true, true),
         col("customer", "Customer", true, true),
         col("invoiceDate", "Invoice Date"),

@@ -7,6 +7,11 @@ const coustomerSchema = new mongoose.Schema(
             required: true,
             sparse: true,
         },
+        type: {
+            type: String,
+            enum: ["CUSTOMER", "VENDOR"],
+            default: "CUSTOMER",
+        },
         contactPerson: {
             type: String,
             sparse: true,
@@ -30,6 +35,13 @@ const coustomerSchema = new mongoose.Schema(
             type: String,
             sparse: true,
         },
+        gstType: {
+            type: String,
+            default: "Unregistered/Consumer",
+        },
+        state: {
+            type: String,
+        },
         mfgNo: {
             type: String,
         },
@@ -49,6 +61,8 @@ const coustomerSchema = new mongoose.Schema(
             city: String,
             state: String,
             pincode: Number,
+            country: String,
+            text: String,
         },
         shippingAddress: {
             name:String,
@@ -57,7 +71,32 @@ const coustomerSchema = new mongoose.Schema(
             city: String,
             state: String,
             pincode: Number,
+            country: String,
+            text: String,
         },
+        billingAddresses: [
+            {
+                street1: String,
+                street2: String,
+                city: String,
+                state: String,
+                pincode: Number,
+                country: String,
+                text: String,
+            },
+        ],
+        shippingAddresses: [
+            {
+                name: String,
+                street1: String,
+                street2: String,
+                city: String,
+                state: String,
+                pincode: Number,
+                country: String,
+                text: String,
+            },
+        ],
         tenantId: {
             type: mongoose.Types.ObjectId,
             ref: "tenant",

@@ -40,7 +40,7 @@ const productSchema = new mongoose.Schema(
         dimension: String, // Directly on the product
         vendor: {
             type: mongoose.Schema.ObjectId,
-            ref: "vendors",
+            ref: "customer",
             autopopulate: true,
         },
         components: [referenceWithQuantitySchema],

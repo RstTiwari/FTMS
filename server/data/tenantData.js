@@ -2,145 +2,110 @@ const tenantSpecificData = {
     sidebar: [
         {
             key: "dashboard",
-            label: "Dashboard",
+            label: "Home",
             icon: "HomeOutlined",
+            status: true,
         },
         {
-            key: "sales",
-            label: "Sales",
-            icon: "LineChartOutlined",
+            key: "parties",
+            label: "Parties",
+            icon: "TeamOutlined",
+            status: true,
             children: [
-                {
-                    key: "customers",
-                    label: "Customers",
-                },
-                {
-                    key: "quotations",
-                    label: "Quotations",
-                },
+                { key: "customers", label: "Party Details", status: true },
             ],
         },
         {
-            key: "accounts",
-            label: "Accounts",
-            icon: "CalculatorOutlined",
+            key: "products",
+            label: "Items",
+            icon: "InboxOutlined",
+            status: true,
+        },
+        {
+            key: "sale",
+            label: "Sale",
+            icon: "ShoppingOutlined",
+            status: true,
             children: [
-                {
-                    key: "invoices",
-                    label: "Invoices",
-                },
-                  {
-                    key: "cashinvoices",
-                    label: "Cash invoice",
-                },
-                {
-                    key: "paymentsreceived",
-                    label: "Payments Received",
-                },
-              
-                {
-                    key: "expenses",
-                    label: "Expenses",
-                },
+                { key: "invoices", label: "Sale Invoices", status: true },
+                { key: "quotations", label: "Estimate/Quotation", status: true },
+                { key: "cashinvoices", label: "Cash Invoice", status: true },
+                { key: "paymentsreceived", label: "Payment-In", status: true },
+                { key: "workorders", label: "Sale Order", status: true },
+                { key: "challans", label: "Delivery Challan", status: true },
+                { key: "salereturns", label: "Sale Return/ Credit Note", status: true },
+                { key: "pos", label: "POS", status: true },
             ],
         },
         {
             key: "purchase",
-            label: "Purchase",
+            label: "Purchase & Expense",
             icon: "ShoppingCartOutlined",
+            status: true,
             children: [
-                {
-                    key: "vendors",
-                    label: "Vendors",
-                },
-                {
-                    key: "purchases",
-                    label: "Purchase Orders",
-                },
-                {
-                    key: "paymentsmade",
-                    label: "Payments Made",
-                },
+                { key: "purchases", label: "Purchase Bills", status: true },
+                { key: "paymentsmade", label: "Payment-Out", status: true },
+                { key: "expenses", label: "Expenses", status: true },
+                { key: "purchaseorders", label: "Purchase Order", status: true },
+                { key: "purchasereturns", label: "Purchase Return/ Dr. Note", status: true },
             ],
         },
         {
-            key: "production",
-            label: "Production",
-            icon: "SnippetsOutlined",
+            key: "cashbank",
+            label: "Cash & Bank",
+            icon: "BankOutlined",
+            status: true,
             children: [
-                {
-                    key: "workorders",
-                    label: "Work Order",
-                },
+                { key: "bankaccounts", label: "Bank Accounts", status: true },
+                { key: "cashinhand", label: "Cash In Hand", status: true },
+                { key: "cheques", label: "Cheques", status: true },
             ],
         },
         {
-            key: "design",
-            label: "Design",
-            icon: "CodeSandboxOutlined",
+            key: "reports",
+            label: "Reports",
+            icon: "BarChartOutlined",
+            status: true,
+        },
+        {
+            key: "utilities",
+            label: "Utilities",
+            icon: "ToolOutlined",
+            status: true,
             children: [
-                {
-                    key: "products",
-                    label: "Products",
-                },
+                { key: "import-items", label: "Import Items", status: true },
+                { key: "setup-business", label: "Set Up My Business", status: true },
+                { key: "accountant-access", label: "Accountant Access", status: true },
+                { key: "barcode", label: "Barcode Generator", status: true },
+                { key: "bulk-items", label: "Update Items in Bulk", status: true },
+                { key: "import-tally", label: "Import From Tally", status: true },
+                { key: "import-parties", label: "Import Parties", status: true },
+                { key: "salesmen", label: "Track Your Salesmen", status: true },
+                { key: "export-tally", label: "Exports To Tally", status: true },
+                { key: "export-items", label: "Export Items", status: true },
+                { key: "verify-data", label: "Verify My Data", status: true },
+                { key: "close-fy", label: "Close Financial Year", status: true },
             ],
         },
         {
-            key: "dispatch",
-            label: "Dispatch",
-            icon: "RocketOutlined",
+            key: "settings",
+            label: "Settings",
+            icon: "SettingOutlined",
+            status: true,
             children: [
-                {
-                    key: "challans",
-                    label: "Delivery Challans",
-                },
+                { key: "organization", label: "Organization Profile", status: true },
+                { key: "user", label: "Dashboard Users", status: true },
             ],
         },
-        // {
-        //     key: "myfac8ry",
-        //     label: "Myfac8ry Market",
-        //     icon: "ShopOutlined",
-        //     children: [
-        //         {
-        //             key: "enquiryreceived",
-        //             label: "Enquiry Received",
-        //         },
-        //         {
-        //             key: "enquiryrraised",
-        //             label: "Enquiry Raised",
-        //         },
-        //     ],
-        // },
     ],
     columns: [
-        {
-            label: "CODE",
-            value: "code",
-        },
-        {
-            label: "IMAGE",
-            value: "image",
-        },
-        {
-            label: "HSN",
-            value: "hsnCode",
-        },
-         {
-            label: "GST%",
-            value: "gstPercent",
-        },
-        {
-            label: "DIS%",
-            value: "discountPercent",
-        },
-        {
-            label: "DIS AMT",
-            value: "discountAmount",
-        },
-        {
-            label: "TAX AMT",
-            value: "taxAmount",
-        },
+        { label: "CODE", value: "code" },
+        { label: "IMAGE", value: "image" },
+        { label: "HSN", value: "hsnCode" },
+        { label: "GST%", value: "gstPercent" },
+        { label: "DIS%", value: "discountPercent" },
+        { label: "DIS AMT", value: "discountAmount" },
+        { label: "TAX AMT", value: "taxAmount" },
     ],
 };
 

@@ -38,6 +38,7 @@ const CustomLayout = ({ profile }) => {
                     user={profile.user}
                     width={contentWidth}
                     margin={contentMarginLeft}
+                    profile={profile}
                 />
                 <Content
                     style={{

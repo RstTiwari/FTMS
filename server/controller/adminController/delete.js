@@ -2,9 +2,14 @@ import checkDbForEntity from "../../Helper/databaseSelector.js";
 
 const deleteRoute = async (req, res, next) => {
   try {
-    const { entity, tenantId ,deleteRowKeys} = req.query;
+    const { entity, tenantId, deleteRowKeys, _id } = req.query;
     const { userId, role, email } = req;
-    let filter = { _id:{$in:deleteRowKeys}, tenantId: tenantId };
+    const ids = []
+        .concat(deleteRowKeys || [])
+        .concat(_id || [])
+        .flat()
+        .filter(Boolean);
+    let filter = { _id: { $in: ids }, tenantId: tenantId };
 
     if (entity === "tenant") {
       filter = { _id: tenantId };

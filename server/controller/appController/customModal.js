@@ -1,4 +1,5 @@
 import checkDbForEntity from "../../Helper/databaseSelector.js";
+import { listVendorOptions } from "../../Helper/hydrateVendor.js";
 
 const fetchCustomModalData = async (req, res, next) => {
     const { entity, fieldName, char } = req.query;
@@ -15,16 +16,30 @@ const fetchCustomModalData = async (req, res, next) => {
     }
     try {
         let query = { tenantId: tenantId };
+        if (entity === "customers") {
+            query.$or = [
+                { type: "CUSTOMER" },
+                { type: { $exists: false } },
+                { type: null },
+            ];
+        }
+        if (entity === "vendors") {
+            query.type = "VENDOR";
+        }
         if(char){
             query = {
+                ...query,
                 [fieldName]: { $regex: char, $options: "i" },
                 tenantId: tenantId,
             };
         }
-        let data = await dataBase
-            .find(query)
-            .sort({ _id: -1 })
-            .limit(limit);
+        let data =
+            entity === "vendors"
+                ? await listVendorOptions(tenantId, fieldName, char)
+                : await dataBase
+                      .find(query)
+                      .sort({ _id: -1 })
+                      .limit(limit);
         console.log(data,"data")
         const modifiedData = data
         .filter((item) => item[fieldName] !== undefined && item[fieldName] !== null) // Filter objects with the specific field

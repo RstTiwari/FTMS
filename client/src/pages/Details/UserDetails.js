@@ -35,7 +35,7 @@ const UserDetails = ({ user, comments }) => {
                         </Descriptions.Item>
                     </Descriptions>
 
-                    {user.role !== "superadmin" && user.role !== "admin" ? (
+                    {user.role === "custom" || user.role === "user" ? (
                         <>
                             <Title level={4} style={{ marginTop: 20 }}>
                                 Permissions

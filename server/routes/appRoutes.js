@@ -40,6 +40,12 @@ router.post(
   authMethod.isValidAuthtoken,
   appRoutes.updateStatus
 );
+router.post("/duplicate", authMethod.isValidAuthtoken, appRoutes.duplicate);
+router.post(
+  "/convertToReturn",
+  authMethod.isValidAuthtoken,
+  appRoutes.convertToReturn
+);
 router.get("/pdf", appRoutes.genratePdf);
 router.post("/upload", type, authMethod.isValidAuthtoken, appRoutes.upload);
 router.get(
@@ -118,6 +124,7 @@ router.post(
 router.get("/getLedger", authMethod.isValidAuthtoken, appRoutes.getLeadger);
 router.post("/script", appRoutes.script);
 router.get("/search", authMethod.isValidAuthtoken,appRoutes.search);
+router.get("/sidebar", authMethod.isValidAuthtoken, appRoutes.sidebar);
 
 
 // //just for app Data

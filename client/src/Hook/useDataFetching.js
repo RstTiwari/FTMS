@@ -2,11 +2,13 @@ import { useState, useCallback, useEffect } from "react";
 import NotificationHandler from "EventHandler/NotificationHandler";
 import { useAuth } from "state/AuthProvider";
 import { setLocalData, getLocalData } from "Helper/FetchingLocalData";
-const useDataFetching = (entity, select, pageNo, pageSize, id) => {
+const useDataFetching = (entity, select, pageNo, pageSize, id, filters = {}) => {
     const [data, setData] = useState([]);
     const [total, setTotal] = useState(null);
+    const [summary, setSummary] = useState(null);
     const [isLoading, setIsLoading] = useState(true);
     const { appApiCall } = useAuth();
+    const filterKey = JSON.stringify(filters || {});
     const fetchData = useCallback(async () => {
         setIsLoading(true);
         try {
@@ -18,6 +20,7 @@ const useDataFetching = (entity, select, pageNo, pageSize, id) => {
                     pageNo,
                     pageSize,
                     select,
+                    ...(filters || {}),
                 },
                 { id: id }
             );
@@ -25,6 +28,7 @@ const useDataFetching = (entity, select, pageNo, pageSize, id) => {
             if (response.success) {
                 setData(response.result);
                 setTotal(response.total);
+                setSummary(response.summary || null);
             } else {
                 NotificationHandler.error(response.message);
             }
@@ -47,12 +51,12 @@ const useDataFetching = (entity, select, pageNo, pageSize, id) => {
             NotificationHandler.error(error.message);
         }
         setIsLoading(false);
-    }, [appApiCall, entity, pageNo, pageSize]);
+    }, [appApiCall, entity, pageNo, pageSize, id, filterKey]);
     // Use useEffect to fetch data initially and whenever dependencies change
     useEffect(() => {
         fetchData();
     }, [fetchData]); // Ensure useEffect runs whenever fetchData changes
-    return { data, total, isLoading, fetchData };
+    return { data, total, summary, isLoading, fetchData };
 };
 
 export default useDataFetching;

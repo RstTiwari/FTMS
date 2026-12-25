@@ -1,90 +1,189 @@
-import { Row, Col, Select, Input, Button } from "antd";
+import { Row, Col, Select, Button, DatePicker, Dropdown } from "antd";
+import {
+    FileExcelOutlined,
+    FilePdfOutlined,
+    DownOutlined,
+    CheckOutlined,
+} from "@ant-design/icons";
+import dayjs from "dayjs";
 import React, { useEffect, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { useCookies } from "react-cookie";
+import { pdf } from "@react-pdf/renderer";
 
 import CustomTable from "components/CustomTable";
 import useDataFetching from "Hook/useDataFetching";
 import ListModule from "module/ListModule/ListModule";
 import "App.css";
-import CoustomButton from "components/Comman/CoustomButton";
-import { fetchTitleName } from "Helper/PageTitle";
 import CustomDialog from "components/CustomDialog";
 import CustomForm from "components/CreateCustomForm";
-import useDebounce from "Hook/useDebounce";
-import useSearch from "Hook/useSearch";
 import { useAuth } from "state/AuthProvider";
+import ListReportPdf from "PdfTemplates/ListReportPdf";
+import {
+    downloadExcelReport,
+    getReportColumns,
+    getReportTitle,
+} from "Helper/listReport";
 import NotificationHandler from "EventHandler/NotificationHandler";
 import BankSelect from "components/Comman/BankSelect";
 import useListColumns from "Hook/useListColumns";
 import ListColumnPicker from "components/ListColumnPicker";
 import buildListColumns from "list/buildListColumns";
+import {
+    getAddLabel,
+    getListTitle,
+    usesListDateFilter,
+    usesListSummary,
+} from "Helper/transactionNav";
+import {
+    canAccessEntity,
+    canWriteEntity,
+    visibleTransactions,
+} from "Helper/roleAccess";
 
 const DetailsLayout = () => {
     const { tenantId, entity, id, pageNo, pageSize } = useParams();
+    const [cookies] = useCookies(["profile"]);
+    const profile = cookies.profile;
 
     const [selectedRowKey, setSelectedRowKey] = useState(null);
     const [details, setDetails] = useState(false);
 
-    const [searchInput, setSearchInput] = useState("");
-    const [selectedFY, setSelectedFY] = useState("");
     const [selectedStatus, setSelectedStatus] = useState("");
-    const [bank ,setBank] = useState("")
+    const [reportLoading, setReportLoading] = useState(false);
+    const [bank, setBank] = useState("");
+    const [monthKey, setMonthKey] = useState("this-month");
+    const [dateRange, setDateRange] = useState(() => [
+        dayjs().startOf("month"),
+        dayjs().endOf("month"),
+    ]);
     const [formKey, setFormKey] = useState(Date.now());
-
-    const debouncedSearch = useDebounce(searchInput, 300);
 
     const dataForTable = ListModule(entity);
     const [deleteRowKeys, setDeleteRowKeys] = useState([]);
-    const { adminApiCall } = useAuth();
-    const {
-        columnOptions,
-        visibleKeys,
-        saveVisibleKeys,
-        resetColumns,
-    } = useListColumns(entity);
+    const { adminApiCall, appApiCall } = useAuth();
+    const { columnOptions, visibleKeys, saveVisibleKeys, resetColumns } =
+        useListColumns(entity);
 
     const [show, setShow] = useState(false);
     const location = useLocation();
 
     const navigate = useNavigate();
+    const switcherItems = visibleTransactions(profile);
+    const canCreate = canWriteEntity(profile, entity);
+    const canOpen = canAccessEntity(profile, entity);
 
-    const { data, total, isLoading, fetchData } = useDataFetching(
+    const showDateFilter = usesListDateFilter(entity);
+    const showSummary = usesListSummary(entity);
+
+    const { data, total, summary, isLoading, fetchData } = useDataFetching(
         entity,
         dataForTable.select,
         pageNo,
-        pageSize
-    );
-
-    const {
-        data: searchResults,
-        isLoading: searchLoading,
-        refetch: refetchSearch,
-    } = useSearch(
-        entity,
-        debouncedSearch,
-        selectedFY,
-        selectedStatus,
-        bank,
-        dataForTable.select
-    );
-
-    const isFiltering =
-        debouncedSearch.trim() || selectedFY || selectedStatus || bank;
-
-    const getFinancialYears = () => {
-        const currentDate = new Date();
-        const currentYear = currentDate.getFullYear();
-        const currentMonth = currentDate.getMonth();
-
-        let startYear = currentMonth >= 3 ? currentYear : currentYear - 1;
-
-        const years = [];
-        for (let i = 0; i < 5; i++) {
-            const from = startYear - i;
-            const to = from + 1;
-            years.push(`${from}-${to}`);
+        pageSize,
+        undefined,
+        {
+            fromDate: showDateFilter
+                ? dateRange?.[0]?.format("YYYY-MM-DD")
+                : undefined,
+            toDate: showDateFilter
+                ? dateRange?.[1]?.format("YYYY-MM-DD")
+                : undefined,
+            status: selectedStatus,
+            bank,
         }
-        return years;
+    );
+
+    const applyMonth = (key) => {
+        setMonthKey(key);
+        const now = dayjs();
+        if (key === "this-month") {
+            setDateRange([now.startOf("month"), now.endOf("month")]);
+        } else if (key === "last-month") {
+            const last = now.subtract(1, "month");
+            setDateRange([last.startOf("month"), last.endOf("month")]);
+        } else if (key === "this-quarter") {
+            const quarterStartMonth = Math.floor(now.month() / 3) * 3;
+            const start = now.month(quarterStartMonth).startOf("month");
+            setDateRange([start, start.add(2, "month").endOf("month")]);
+        } else if (key === "this-fy") {
+            const startYear = now.month() >= 3 ? now.year() : now.year() - 1;
+            setDateRange([
+                dayjs(`${startYear}-04-01`),
+                dayjs(`${startYear + 1}-03-31`),
+            ]);
+        }
+    };
+
+    const money = (value) =>
+        Number(value || 0).toLocaleString("en-IN", {
+            style: "currency",
+            currency: "INR",
+            maximumFractionDigits: 0,
+        });
+
+    const reportMeta = () => ({
+        entity,
+        columns: getReportColumns(columnOptions, visibleKeys),
+        fromDate: showDateFilter ? dateRange?.[0]?.format("DD/MM/YYYY") : "",
+        toDate: showDateFilter ? dateRange?.[1]?.format("DD/MM/YYYY") : "",
+        companyName: profile?.user?.companyName,
+        phone: profile?.user?.phone || profile?.tenant?.phone,
+    });
+
+    const fetchReportRows = async () => {
+        const response = await appApiCall(
+            "post",
+            "read",
+            {
+                entity,
+                pageNo: 1,
+                pageSize: 5000,
+                fromDate: showDateFilter
+                    ? dateRange?.[0]?.format("YYYY-MM-DD")
+                    : undefined,
+                toDate: showDateFilter
+                    ? dateRange?.[1]?.format("YYYY-MM-DD")
+                    : undefined,
+                status: selectedStatus,
+                bank,
+            },
+            {}
+        );
+        if (!response.success) {
+            throw new Error(response.message || "Could not load report data");
+        }
+        return response.result || [];
+    };
+
+    const exportExcelReport = async () => {
+        setReportLoading(true);
+        try {
+            const rows = await fetchReportRows();
+            downloadExcelReport({ ...reportMeta(), rows });
+        } catch (error) {
+            NotificationHandler.error(error.message);
+        }
+        setReportLoading(false);
+    };
+
+    const exportPdfReport = async () => {
+        setReportLoading(true);
+        try {
+            const rows = await fetchReportRows();
+            const blob = await pdf(
+                <ListReportPdf {...reportMeta()} rows={rows} />
+            ).toBlob();
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `${getReportTitle(entity).replace(/\s+/g, "-")}.pdf`;
+            link.click();
+            URL.revokeObjectURL(url);
+        } catch (error) {
+            NotificationHandler.error(error.message);
+        }
+        setReportLoading(false);
     };
     const openNewModal = () => {
         setSelectedRowKey(null);
@@ -108,41 +207,10 @@ const DetailsLayout = () => {
         navigate(`/app/${tenantId}/${entity}/${pageNo}/${pageSize}`);
     };
     const resetFilters = () => {
-
-    setSearchInput("");
-    setSelectedFY("");
-    setSelectedStatus("");
-    setBank("");
-
-};
-
-const handleSearchChange = (e) => {
-
-    resetFilters();
-
-    setSearchInput(e.target.value);
-};
-
-const handleFYChange = (value) => {
-
-    resetFilters();
-
-    setSelectedFY(value || "");
-};
-
-const handleStatusChange = (value) => {
-
-    resetFilters();
-
-    setSelectedStatus(value || "");
-};
-
-const handleBankChange = (value) => {
-
-    resetFilters();
-
-    setBank(value || "");
-};
+        setSelectedStatus("");
+        setBank("");
+        applyMonth("this-month");
+    };
 
     const rowSelection = {
         deleteRowKeys,
@@ -160,11 +228,7 @@ const handleBankChange = (value) => {
         if (success) {
             NotificationHandler.success(message);
 
-            if (isFiltering) {
-                await refetchSearch(); 
-            } else {
-                fetchData();
-            }
+            fetchData();
 
             setDeleteRowKeys([]);
         } else {
@@ -183,129 +247,240 @@ const handleBankChange = (value) => {
             : "custom-row";
 
     useEffect(() => {
-
-        setSearchInput("");
-        setSelectedFY("");
         setSelectedStatus("");
-
     }, [location.pathname]);
+
+    useEffect(() => {
+        if (!canOpen) {
+            NotificationHandler.error("You do not have access to this screen");
+            navigate(`/app/${tenantId}/dashboard`);
+        }
+    }, [canOpen, navigate, tenantId]);
+
+    useEffect(() => {
+        const params = new URLSearchParams(location.search);
+        if (params.get("new") === "1" && canCreate) {
+            openNewModal();
+            navigate(`/app/${tenantId}/${entity}/${pageNo}/${pageSize}`, {
+                replace: true,
+            });
+        }
+    }, [location.search, canCreate, entity, navigate, pageNo, pageSize, tenantId]);
+
+    const paidLabel = [
+        "paymentsmade",
+        "expenses",
+        "purchases",
+        "purchaseorders",
+    ].includes(entity)
+        ? "Paid"
+        : "Received";
+    const changePercent = Number(summary?.changePercent || 0);
+
+    const titleMenu = {
+        items: switcherItems.map((item) => ({
+            key: item.entity,
+            label: (
+                <div className="vyapar-switcher-item">
+                    <span>{item.label}</span>
+                    {item.entity === entity ? <CheckOutlined /> : null}
+                </div>
+            ),
+        })),
+        onClick: ({ key }) => {
+            if (key !== entity) {
+                navigate(`/app/${tenantId}/${key}/1/10`);
+            }
+        },
+    };
+
+    if (!canOpen) return null;
 
     return (
         <Row className="erp-list-page">
             <Col xs={24} md={details ? 6 : 24}>
-
-                <div className="erp-list-header">
-                    <div>
-                        <div className="erp-list-kicker">Workspace</div>
-                        <h2 className="erp-list-title">
-                            {fetchTitleName(entity) || entity}
-                        </h2>
+                <div className="vyapar-list-top">
+                    <div className="vyapar-title-row">
+                        {switcherItems.some((item) => item.entity === entity) ? (
+                            <Dropdown
+                                menu={titleMenu}
+                                trigger={["click"]}
+                                overlayClassName="vyapar-switcher-menu"
+                            >
+                                <button
+                                    type="button"
+                                    className="vyapar-title-switcher"
+                                >
+                                    {getListTitle(entity)}
+                                    <DownOutlined />
+                                </button>
+                            </Dropdown>
+                        ) : (
+                            <h2 className="erp-list-title">
+                                {getListTitle(entity)}
+                            </h2>
+                        )}
                     </div>
-                    <div className="erp-list-header-actions">
-                        <CoustomButton
-                            text="NEW"
+                    {canCreate && (
+                        <button
+                            type="button"
+                            className="vyapar-add-btn"
                             onClick={openNewModal}
-                        />
+                        >
+                            + {getAddLabel(entity)}
+                        </button>
+                    )}
+                </div>
+
+                {(showDateFilter || showSummary) && (
+                    <div className="vyapar-list-summary">
+                        {showDateFilter && (
+                            <div className="vyapar-filter-row">
+                                <Select
+                                    value={monthKey}
+                                    style={{ width: 160 }}
+                                    onChange={applyMonth}
+                                    options={[
+                                        {
+                                            label: "This Month",
+                                            value: "this-month",
+                                        },
+                                        {
+                                            label: "Last Month",
+                                            value: "last-month",
+                                        },
+                                        {
+                                            label: "This Quarter",
+                                            value: "this-quarter",
+                                        },
+                                        {
+                                            label: "This Financial Year",
+                                            value: "this-fy",
+                                        },
+                                        { label: "Custom", value: "custom" },
+                                    ]}
+                                />
+                                <DatePicker.RangePicker
+                                    value={dateRange}
+                                    format="DD/MM/YYYY"
+                                    allowClear={false}
+                                    onChange={(value) => {
+                                        setMonthKey("custom");
+                                        setDateRange(value);
+                                    }}
+                                />
+                                {(entity === "invoices" ||
+                                    entity === "quotations" ||
+                                    entity === "cashinvoices" ||
+                                    entity === "proformainvoices") && (
+                                    <Select
+                                        placeholder="All items"
+                                        style={{ width: 160 }}
+                                        allowClear
+                                        value={selectedStatus || undefined}
+                                        onChange={(value) =>
+                                            setSelectedStatus(value || "")
+                                        }
+                                        options={statusOptions.map((s) => ({
+                                            label: s.replace(/_/g, " "),
+                                            value: s,
+                                        }))}
+                                    />
+                                )}
+                                {[
+                                    "expenses",
+                                    "paymentsreceived",
+                                    "paymentsmade",
+                                    "invoices",
+                                    "cashinvoices",
+                                    "proformainvoices",
+                                ].includes(entity) && (
+                                    <BankSelect
+                                        width="160px"
+                                        updateInForm={(value) =>
+                                            setBank(value || "")
+                                        }
+                                        preFillValue={bank}
+                                    />
+                                )}
+                            </div>
+                        )}
+
+                        {showSummary && summary && (
+                            <div className="vyapar-summary-card">
+                                <div className="vyapar-summary-card__top">
+                                    <span>Total Amount</span>
+                                    <em
+                                        className={
+                                            changePercent < 0 ? "down" : "up"
+                                        }
+                                    >
+                                        {Math.abs(changePercent)}%{" "}
+                                        {changePercent < 0 ? "↘" : "↗"}
+                                    </em>
+                                </div>
+                                <strong>{money(summary.total)}</strong>
+                                <div className="vyapar-summary-card__meta">
+                                    vs last month
+                                </div>
+                                <div className="vyapar-summary-card__paid">
+                                    {paidLabel}: {money(summary.received)}
+                                </div>
+                            </div>
+                        )}
                     </div>
-                </div>
+                )}
 
-                <div className="erp-list-toolbar">
-
-                    <Input
-                        placeholder="Search..."
-                        style={{ width: 150 }}
-                        value={searchInput}
-                        onChange={handleSearchChange}
-                        allowClear
-                    />
-
-                    <Select
-                        placeholder="FY"
-                        style={{ width: 150 }}
-                        allowClear
-                        value={selectedFY || undefined}
-                       onChange={handleFYChange}
-                        options={getFinancialYears().map((fy) => ({
-                            label: fy,
-                            value: fy,
-                        }))}
-                    />
-
-                    {(entity === "invoices" ||
-                        entity === "quotations" ||
-                        entity === "cashinvoices") && (
-                        <Select
-                            placeholder="Status"
-                            style={{ width: 180 }}
-                            allowClear
-                            value={selectedStatus || undefined}
-                            onChange={handleStatusChange}
-                            options={statusOptions.map((s) => ({
-                                label: s.replace(/_/g, " "),
-                                value: s,
-                            }))}
-                        />
-                    )}
-                    {
-                        ["expenses","paymentsreceived","paymentsmade","invoices"].includes(entity) && (
-                            <BankSelect width="10vw"  updateInForm={handleBankChange} preFillValue={""}/>
-                        )
-                    }
-
-                    <Button
-                        onClick={() => {
-                            resetFilters();
-                            fetchData();
-                        }}
-                    >
-                        Refresh
-                    </Button>
-
-                    {deleteRowKeys.length > 0 && (
-                        <Button danger onClick={onDeleteSelected}>
-                            Delete
-                        </Button>
-                    )}
-                </div>
-
-                {!details && (
-                    <div className="erp-list-table-bar">
+                <div className="vyapar-table-tools">
+                    {!details && (
                         <ListColumnPicker
                             columns={columnOptions}
                             onSave={saveVisibleKeys}
                             onReset={resetColumns}
                         />
-                    </div>
-                )}
+                    )}
+                    <Button
+                        icon={<FileExcelOutlined />}
+                        loading={reportLoading}
+                        onClick={exportExcelReport}
+                    >
+                        Excel
+                    </Button>
+                    <Button
+                        icon={<FilePdfOutlined />}
+                        loading={reportLoading}
+                        onClick={exportPdfReport}
+                    >
+                        PDF
+                    </Button>
+                    {deleteRowKeys.length > 0 && (
+                        <Button danger onClick={onDeleteSelected}>
+                            Delete
+                        </Button>
+                    )}
+                    <Button onClick={resetFilters}>Refresh</Button>
+                </div>
 
                 <CustomTable
                     columns={buildListColumns({
                         entity,
                         details,
-                        handlers: {
-                            onStatusUpdated: () => {
-                                if (isFiltering) {
-                                    refetchSearch();
-                                } else {
-                                    fetchData();
-                                }
-                            },
-                        },
+                        handlers: { onStatusUpdated: fetchData },
                         columnOptions,
                         visibleKeys,
                     })}
-                    dataSource={isFiltering ? searchResults : data}
-                    isLoading={isFiltering ? searchLoading : isLoading}
+                    dataSource={data}
+                    isLoading={isLoading}
                     onTableChange={onTableChange}
                     rowClassName={rowClassName}
-                    pagination={!isFiltering}
-                    totalCount={isFiltering ? 0 : total}
-                    currentPage={isFiltering ? 0 : pageNo}
+                    pagination
+                    totalCount={total}
+                    currentPage={pageNo}
                     rowSelection={rowSelection}
                 />
 
-                {/* MODAL */}
                 <CustomDialog
+                    entity={entity}
                     show={show}
                     setShow={setShow}
                     children={

@@ -1,4 +1,5 @@
 import checkDbForEntity from "../../Helper/databaseSelector.js";
+import { normalizePartyValues } from "../../Helper/normalizeParty.js";
 
 const create = async (req, res, next) => {
     try {
@@ -14,6 +15,11 @@ const create = async (req, res, next) => {
         let dataBase = checkDbForEntity(entity);
 
         values["tenantId"] = tenantId;
+        if (entity === "customers" && !values.type) values.type = "CUSTOMER";
+        if (entity === "vendors") values.type = "VENDOR";
+        if (entity === "customers" || entity === "vendors") {
+            normalizePartyValues(values);
+        }
         let newData = new dataBase(values);
         let savedata = await newData.save({req});
 
