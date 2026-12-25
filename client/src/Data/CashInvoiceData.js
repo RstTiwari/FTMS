@@ -4,8 +4,10 @@ import Taglabel from "components/Comman/Taglabel";
 import MoreActionDropDown from "components/Comman/MoreActionDropDown";
 import MoreActionDropDownData from "./MoreActionDropDownData";
 import ShowEntityNo from "components/Comman/ShowEntityNo";
+import StatusTableSelect from "components/Comman/StatusTableSelect";
+import { normalizeStatusValue } from "Helper/entityStatus";
 
-const getColumns = (details) => [
+const getColumns = (details, handlers = {}) => [
     {
         title: <Taglabel text={"#No"} type={"heading"} details={details} />,
         dataIndex: "no",
@@ -64,9 +66,21 @@ const getColumns = (details) => [
         dataIndex: "status",
         key: "expiryDate",
         responsive: details ? [] : ["lg"],
-        render: (_, record) => (
-            <Taglabel type={"text"} text={record.status} details={details} />
-        ),
+        render: (_, record) =>
+            details ? (
+                <Taglabel
+                    type={"text"}
+                    text={normalizeStatusValue("cashinvoices", record.status)}
+                    details={details}
+                />
+            ) : (
+                <StatusTableSelect
+                    entity="cashinvoices"
+                    recordId={record._id}
+                    value={record.status}
+                    onUpdated={handlers.onStatusUpdated}
+                />
+            ),
     },
       {
         title: <Taglabel text={"BANK"} type={"heading"} />,

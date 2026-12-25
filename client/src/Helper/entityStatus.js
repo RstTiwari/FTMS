@@ -14,7 +14,9 @@ const INVOICE_STATUS_OPTIONS = [
 
 export const getStatusOptions = (entity) => {
     if (entity === "quotations") return QUOTATION_STATUS_OPTIONS;
-    if (entity === "invoices") return INVOICE_STATUS_OPTIONS;
+    if (entity === "invoices" || entity === "cashinvoices") {
+        return INVOICE_STATUS_OPTIONS;
+    }
     return [];
 };
 
@@ -45,11 +47,11 @@ export const normalizeStatusValue = (entity, status) => {
         if (status === "SEND") return "SEND_TO_CLIENT";
         return status;
     }
-    if (entity === "invoices") {
+    if (entity === "invoices" || entity === "cashinvoices") {
         if (status === "SEND") return "SENT_TO_CLIENT";
         return status;
     }
     return status;
 };
 
-export const statusSelectEntities = ["quotations", "invoices"];
+export const statusSelectEntities = ["quotations", "invoices", "cashinvoices"];

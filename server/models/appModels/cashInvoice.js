@@ -48,6 +48,7 @@ const invoiceSchema = new mongoose.Schema(
             type: String,
             enum: [
                 "DRAFT",
+                "SENT_TO_CLIENT",
                 "SEND",
                 "CANCELLED",
                 "ON_HOLD",

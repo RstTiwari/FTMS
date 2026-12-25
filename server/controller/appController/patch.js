@@ -13,7 +13,9 @@ const patch = async (req, res, next) => {
         if (
             action === "set" &&
             keyName === "status" &&
-            (entity === "quotations" || entity === "invoices")
+            (entity === "quotations" ||
+                entity === "invoices" ||
+                entity === "cashinvoices")
         ) {
             const result = await applyEntityStatusUpdate({
                 entity,

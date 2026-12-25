@@ -1,7 +1,7 @@
 import joi from "joi";
 import { applyEntityStatusUpdate } from "../../Helper/entityStatusUpdate.js";
 
-const ENTITIES_WITH_STATUS = ["quotations", "invoices"];
+const ENTITIES_WITH_STATUS = ["quotations", "invoices", "cashinvoices"];
 
 const updateStatus = async (req, res, next) => {
     try {

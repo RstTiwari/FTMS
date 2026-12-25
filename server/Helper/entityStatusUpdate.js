@@ -6,7 +6,7 @@ import {
     normalizeInvoiceStatus,
 } from "../constants/entityStatus.js";
 
-const ENTITIES_WITH_STATUS = ["quotations", "invoices"];
+const ENTITIES_WITH_STATUS = ["quotations", "invoices", "cashinvoices"];
 
 export const prepareStatusValue = (entity, status) => {
     if (!ENTITIES_WITH_STATUS.includes(entity)) {
@@ -15,7 +15,7 @@ export const prepareStatusValue = (entity, status) => {
     let normalized = status;
     if (entity === "quotations") {
         normalized = normalizeQuotationStatus(status);
-    } else if (entity === "invoices") {
+    } else if (entity === "invoices" || entity === "cashinvoices") {
         normalized = normalizeInvoiceStatus(status);
     }
     if (!isAllowedStatus(entity, normalized)) {

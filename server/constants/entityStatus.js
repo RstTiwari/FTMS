@@ -19,6 +19,7 @@ export const INVOICE_LEGACY_STATUSES = ["SEND", "ON_HOLD"];
 export const STATUS_BY_ENTITY = {
     quotations: QUOTATION_STATUSES,
     invoices: INVOICE_STATUSES,
+    cashinvoices: INVOICE_STATUSES,
 };
 
 export const normalizeQuotationStatus = (status) => {
@@ -40,6 +41,9 @@ export const isAllowedStatus = (entity, status) => {
         return true;
     }
     if (entity === "invoices" && INVOICE_LEGACY_STATUSES.includes(status)) {
+        return true;
+    }
+    if (entity === "cashinvoices" && INVOICE_LEGACY_STATUSES.includes(status)) {
         return true;
     }
     return false;

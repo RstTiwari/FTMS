@@ -221,7 +221,9 @@ const handleBankChange = (value) => {
                         }))}
                     />
 
-                    {(entity === "invoices" || entity === "quotations") && (
+                    {(entity === "invoices" ||
+                        entity === "quotations" ||
+                        entity === "cashinvoices") && (
                         <Select
                             placeholder="Status"
                             style={{ width: 180 }}
