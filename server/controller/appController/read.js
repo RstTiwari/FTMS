@@ -1,8 +1,9 @@
 import checkDbForEntity from "../../Helper/databaseSelector.js";
+
 const read = async (req, res, next) => {
     try {
-        let { entity, pageNo, pageSize, select } = req.body;
-        let { id ,text} = req.query;
+        let { entity, pageNo, pageSize } = req.body;
+        let { id } = req.query;
         let tenantId = req.tenantId;
 
         if (!entity || !pageNo || !pageSize || !tenantId) {
@@ -18,24 +19,22 @@ const read = async (req, res, next) => {
             filter[keyToFilter] = id;
         }
 
-        // selecting the Database
         const dataBase = checkDbForEntity(entity);
         let skip = (pageNo - 1) * pageSize;
         let data = await dataBase
             .find(filter)
-            .select(select)
             .sort({ _id: -1 })
             .skip(skip)
             .limit(pageSize)
             .populate([
                 {
                     path: "customer",
-                    select: "name",
+                    select: "name phone email contactPerson gstNo panNo billingAddress shippingAddress",
                     options: { strictPopulate: false },
                 },
                 {
                     path: "vendor",
-                    select: "name",
+                    select: "name phone email contactPerson gstNo panNo billingAddress shippingAddress",
                     options: { strictPopulate: false },
                 },
             ])

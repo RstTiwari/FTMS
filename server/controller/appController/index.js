@@ -21,6 +21,8 @@ import { emailData, sendEmail } from "./sendEmail.js";
 import {
     getOrCreateColumnPreferences,
     updateColumnPreferences,
+    getOrCreateListColumnPreferences,
+    updateListColumnPreferences,
 } from "./columnPrefrence.js";
 import getLeadger from "./getLeadger.js";
 import updateStatus from "./updateStatus.js";
@@ -84,6 +86,12 @@ const appRoutes = {
     },
     updateColumnPreferences: async (req, res, next) => {
         updateColumnPreferences(req, res, next);
+    },
+    getOrCreateListColumnPreferences: async (req, res, next) => {
+        getOrCreateListColumnPreferences(req, res, next);
+    },
+    updateListColumnPreferences: async (req, res, next) => {
+        updateListColumnPreferences(req, res, next);
     },
     getLeadger: async (req, res, next) => {
         getLeadger(req, res, next);

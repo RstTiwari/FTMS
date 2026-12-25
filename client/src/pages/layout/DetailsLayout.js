@@ -15,6 +15,9 @@ import useSearch from "Hook/useSearch";
 import { useAuth } from "state/AuthProvider";
 import NotificationHandler from "EventHandler/NotificationHandler";
 import BankSelect from "components/Comman/BankSelect";
+import useListColumns from "Hook/useListColumns";
+import ListColumnPicker from "components/ListColumnPicker";
+import buildListColumns from "list/buildListColumns";
 
 const DetailsLayout = () => {
     const { tenantId, entity, id, pageNo, pageSize } = useParams();
@@ -33,6 +36,12 @@ const DetailsLayout = () => {
     const dataForTable = ListModule(entity);
     const [deleteRowKeys, setDeleteRowKeys] = useState([]);
     const { adminApiCall } = useAuth();
+    const {
+        columnOptions,
+        visibleKeys,
+        saveVisibleKeys,
+        resetColumns,
+    } = useListColumns(entity);
 
     const [show, setShow] = useState(false);
     const location = useLocation();
@@ -182,24 +191,25 @@ const handleBankChange = (value) => {
     }, [location.pathname]);
 
     return (
-        <Row style={{ margin: "30px" }}>
+        <Row className="erp-list-page">
             <Col xs={24} md={details ? 6 : 24}>
 
-                {/* HEADER */}
-                <Row>
-                    <Col xs={12} style={{ color: "#22b378" }}>
-                        ALL {fetchTitleName(entity)?.toUpperCase()}
-                    </Col>
-                    <Col xs={12} style={{ textAlign: "right" }}>
+                <div className="erp-list-header">
+                    <div>
+                        <div className="erp-list-kicker">Workspace</div>
+                        <h2 className="erp-list-title">
+                            {fetchTitleName(entity) || entity}
+                        </h2>
+                    </div>
+                    <div className="erp-list-header-actions">
                         <CoustomButton
                             text="NEW"
                             onClick={openNewModal}
                         />
-                    </Col>
-                </Row>
+                    </div>
+                </div>
 
-                {/* FILTER BAR */}
-                <div style={{ display: "flex", gap: 10, marginBottom: 16 }}>
+                <div className="erp-list-toolbar">
 
                     <Input
                         placeholder="Search..."
@@ -258,15 +268,31 @@ const handleBankChange = (value) => {
                     )}
                 </div>
 
+                {!details && (
+                    <div className="erp-list-table-bar">
+                        <ListColumnPicker
+                            columns={columnOptions}
+                            onSave={saveVisibleKeys}
+                            onReset={resetColumns}
+                        />
+                    </div>
+                )}
+
                 <CustomTable
-                    columns={dataForTable.getColumns(details, {
-                        onStatusUpdated: () => {
-                            if (isFiltering) {
-                                refetchSearch();
-                            } else {
-                                fetchData();
-                            }
+                    columns={buildListColumns({
+                        entity,
+                        details,
+                        handlers: {
+                            onStatusUpdated: () => {
+                                if (isFiltering) {
+                                    refetchSearch();
+                                } else {
+                                    fetchData();
+                                }
+                            },
                         },
+                        columnOptions,
+                        visibleKeys,
                     })}
                     dataSource={isFiltering ? searchResults : data}
                     isLoading={isFiltering ? searchLoading : isLoading}

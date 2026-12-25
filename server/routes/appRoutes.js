@@ -105,6 +105,16 @@ router.post(
   authMethod.isValidAuthtoken,
   appRoutes.updateColumnPreferences
 );
+router.post(
+  "/getOrCreateListColumnPreferences",
+  authMethod.isValidAuthtoken,
+  appRoutes.getOrCreateListColumnPreferences
+);
+router.post(
+  "/updateListColumnPreferences",
+  authMethod.isValidAuthtoken,
+  appRoutes.updateListColumnPreferences
+);
 router.get("/getLedger", authMethod.isValidAuthtoken, appRoutes.getLeadger);
 router.post("/script", appRoutes.script);
 router.get("/search", authMethod.isValidAuthtoken,appRoutes.search);

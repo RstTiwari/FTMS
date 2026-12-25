@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 const columnPreferenceSchema = new mongoose.Schema({
     tenantId: { type: mongoose.Schema.Types.ObjectId, required: true },
     entity: { type: String, required: true },
+    scope: { type: String, default: "form" },
     preferences: [
         {
             label: { type: String },

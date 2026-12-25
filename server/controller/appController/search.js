@@ -203,12 +203,12 @@ const search = async (req, res) => {
             .populate([
                 {
                     path: "customer",
-                    select: "name phone email",
+                    select: "name phone email contactPerson gstNo panNo billingAddress shippingAddress",
                     options: { strictPopulate: false },
                 },
                 {
                     path: "vendor",
-                    select: "name phone email",
+                    select: "name phone email contactPerson gstNo panNo billingAddress shippingAddress",
                     options: { strictPopulate: false },
                 },
             ])
