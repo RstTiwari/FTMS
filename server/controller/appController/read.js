@@ -42,9 +42,13 @@ const read = async (req, res, next) => {
             },
         ];
 
+        const sort =
+            entity === "invoices"
+                ? { invoiceDate: -1, _id: -1 }
+                : { _id: -1 };
         let matched = await dataBase
             .find(filter)
-            .sort({ _id: -1 })
+            .sort(sort)
             .populate(populate)
             .lean();
 

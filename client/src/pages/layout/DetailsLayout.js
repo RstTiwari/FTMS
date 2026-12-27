@@ -100,8 +100,17 @@ const DetailsLayout = () => {
         }
     );
 
+    const resetListPage = () => {
+        if (Number(pageNo) !== 1) {
+            navigate(`/app/${tenantId}/${entity}/1/${pageSize}`, {
+                replace: true,
+            });
+        }
+    };
+
     const applyMonth = (key) => {
         setMonthKey(key);
+        resetListPage();
         const now = dayjs();
         if (key === "this-month") {
             setDateRange([now.startOf("month"), now.endOf("month")]);
@@ -255,7 +264,7 @@ const DetailsLayout = () => {
     useEffect(() => {
         setSelectedStatus("");
         setSelectedPartyId(null);
-    }, [location.pathname]);
+    }, [entity]);
 
     useEffect(() => {
         if (!canOpen) {
@@ -416,6 +425,7 @@ const DetailsLayout = () => {
                                     onChange={(value) => {
                                         setMonthKey("custom");
                                         setDateRange(value);
+                                        resetListPage();
                                     }}
                                 />
                                 {(entity === "invoices" ||
@@ -427,9 +437,10 @@ const DetailsLayout = () => {
                                         style={{ width: 160 }}
                                         allowClear
                                         value={selectedStatus || undefined}
-                                        onChange={(value) =>
-                                            setSelectedStatus(value || "")
-                                        }
+                                        onChange={(value) => {
+                                            setSelectedStatus(value || "");
+                                            resetListPage();
+                                        }}
                                         options={statusOptions.map((s) => ({
                                             label: s.replace(/_/g, " "),
                                             value: s,
@@ -446,9 +457,10 @@ const DetailsLayout = () => {
                                 ].includes(entity) && (
                                     <BankSelect
                                         width="160px"
-                                        updateInForm={(value) =>
-                                            setBank(value || "")
-                                        }
+                                        updateInForm={(value) => {
+                                            setBank(value || "");
+                                            resetListPage();
+                                        }}
                                         preFillValue={bank}
                                     />
                                 )}
