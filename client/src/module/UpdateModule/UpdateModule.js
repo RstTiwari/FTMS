@@ -31,23 +31,45 @@ const UpdateModule = ({ entity, form,tenantDefaults }) => {
             componentToRender = <QuotesFormItems form={form}  entity={entity} tenantDefaults ={tenantDefaults}/>;
             break;
         case "invoices":
-            componentToRender = <InvoicesFormItems form={form} entity={entity} />;
+            componentToRender = (
+                <InvoicesFormItems
+                    form={form}
+                    entity={entity}
+                    tenantDefaults={tenantDefaults}
+                />
+            );
             break;
         case "cashinvoices":
         case "proformainvoices":
-            componentToRender = <CashInvoice  form={form}  entity={entity}/>
+            componentToRender = (
+                <CashInvoice
+                    form={form}
+                    entity={entity}
+                    tenantDefaults={tenantDefaults}
+                />
+            );
             break;
         case "leads":
             componentToRender = <LeadFormItem form={form} entity={entity} />;
             break;
         case "challans":
             componentToRender = (
-              <ChallanFormItem form={form} isUpdate={true} entity={entity} />
+              <ChallanFormItem
+                form={form}
+                isUpdate={true}
+                entity={entity}
+                tenantDefaults={tenantDefaults}
+              />
             );
             break;
         case "purchases":
             componentToRender = (
-              <PurchaseFormItem form={form} isUpdate={true} entity={entity} />
+              <PurchaseFormItem
+                form={form}
+                isUpdate={true}
+                entity={entity}
+                tenantDefaults={tenantDefaults}
+              />
             );
             break;
         case "vendors":
@@ -78,7 +100,13 @@ const UpdateModule = ({ entity, form,tenantDefaults }) => {
             );
             break;
         case "workorders":
-            componentToRender = <WorkOrderForm form={form} entity={entity} />;
+            componentToRender = (
+                <WorkOrderForm
+                    form={form}
+                    entity={entity}
+                    tenantDefaults={tenantDefaults}
+                />
+            );
             break;
         case "user":
             componentToRender = <UserForm form={form} entity={entity} />;

@@ -6,7 +6,7 @@ import PaymentLayoutComponent from "./PaymentLayoutComponent";
 import { getFormLayoutSettings } from "Helper/formLayoutConfig";
 import AddressComponent from "components/Comman/AddressComponent";
 
-const QuotationForm = ({ form,entity,tenantDefaults }) => {
+const QuotationForm = ({ form, entity, tenantDefaults }) => {
     const [customerSelected, setCustomerSelected] = useState(false);
 
     useEffect(() => {

@@ -136,6 +136,7 @@ const tenantSchema = new mongoose.Schema(
             type: String,
         },
         terms: [],
+        notes: [],
         specification: [],
         formSettings: {
             type: mongoose.Schema.Types.Mixed,

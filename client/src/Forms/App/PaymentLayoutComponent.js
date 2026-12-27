@@ -30,6 +30,7 @@ const PaymentLayoutComponent = ({ form, widthOfTerm = "100%", widthOfNotes = "10
     // Capitalize the first letter of a string
     const { entity } = useParams();
     const watchedTaxValues = Form.useWatch([], form)
+    const quotationType = Form.useWatch("type", form);
     const allFormValues = form.getFieldsValue();
     const taxFields = Object.keys(allFormValues).filter((key) =>
         /^(cgstAndSgst|igst)\d+$/.test(key)
@@ -81,6 +82,20 @@ const PaymentLayoutComponent = ({ form, widthOfTerm = "100%", widthOfNotes = "10
     ].sort((a, b) => a - b);
 
     const hasIGST = taxValues.IGST?.length > 0;
+    const documentTarget =
+        entity === "quotations"
+            ? quotationType === "PROFORMA INVOICE"
+                ? "proformaInvoice"
+                : "estimationQuotation"
+            : {
+                  invoices: "salesInvoice",
+                  cashinvoices: "salesInvoice",
+                  proformainvoices: "proformaInvoice",
+                  salesorders: "saleOrder",
+                  challans: "deliveryChallan",
+                  purchases: "purchaseBill",
+                  purchaseorders: "purchaseOrder",
+              }[entity];
 
     useEffect(() => {
 
@@ -90,14 +105,19 @@ const PaymentLayoutComponent = ({ form, widthOfTerm = "100%", widthOfNotes = "10
             {/* Left Column */}
             <Col xs={24} sm={24} md={12} lg={12} xl={12}>
                 <div className="vyapar-doc-actions">
-                    <NotesForm form={form} width={widthOfNotes} />
+                    <NotesForm
+                        form={form}
+                        width={widthOfNotes}
+                        options={tenantDefaults?.notes || []}
+                    />
+                    <TermsAndConditionsForm
+                        form={form}
+                        width={widthOfTerm}
+                        options={tenantDefaults?.terms || []}
+                        documentTarget={documentTarget}
+                    />
                     {["quotations"].includes(entity) && (
                         <>
-                            <TermsAndConditionsForm
-                                form={form}
-                                width={widthOfTerm}
-                                options={tenantDefaults?.terms || []}
-                            />
                             <TechnicalSpecification
                                 form={form}
                                 width={widthOfTerm}

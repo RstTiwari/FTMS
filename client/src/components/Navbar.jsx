@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React from "react";
 import {
   UserOutlined,
   LogoutOutlined,
@@ -23,7 +23,7 @@ const { Header } = Layout;
 
 const NavBar = ({ width, profile, isMobile, onMenuClick }) => {
   const { removeLocalData } = useAuth();
-  const [cookies, setCookie, removeCookie] = useCookies(["profile", "token"]);
+  const [cookies, , removeCookie] = useCookies(["profile", "token"]);
   const isLaptop = window.innerWidth >= 900;
   const navigate = useNavigate();
   const currentProfile = profile || cookies.profile;
@@ -46,6 +46,7 @@ const NavBar = ({ width, profile, isMobile, onMenuClick }) => {
     removeLocalData("token");
     removeLocalData("profile");
     removeCookie("profile");
+    localStorage.removeItem("profile");
   };
 
   const menu = (
@@ -53,7 +54,7 @@ const NavBar = ({ width, profile, isMobile, onMenuClick }) => {
       <Menu.Item key="user" icon={<UserOutlined />}>
         <div style={{ display: "flex", alignItems: "center" }}>
           <Typography.Text>
-            {cookies.profile?.user?.name?.toUpperCase()}
+            {currentProfile?.user?.name?.toUpperCase()}
           </Typography.Text>
         </div>
       </Menu.Item>
@@ -67,12 +68,6 @@ const NavBar = ({ width, profile, isMobile, onMenuClick }) => {
       </Menu.Item>
     </Menu>
   );
-
-  useEffect(() => {
-    if (cookies.profile) {
-      console.log("Updated Profile from Cookies: ", cookies.profile);
-    }
-  }, [cookies.profile]);
 
   const saleTarget = saleItems.find((item) => item.entity === "invoices") || saleItems[0];
   const purchaseTarget =
@@ -111,9 +106,9 @@ const NavBar = ({ width, profile, isMobile, onMenuClick }) => {
               )}
               {isLaptop && (
                   <>
-                      {cookies?.profile?.user?.logo ? (
+                      {currentProfile?.user?.logo ? (
                           <Image
-                              src={cookies.profile?.user?.logo}
+                              src={currentProfile?.user?.logo}
                               alt="Company Logo"
                               size="small"
                               preview={false}
@@ -134,7 +129,7 @@ const NavBar = ({ width, profile, isMobile, onMenuClick }) => {
                               marginLeft: "0.5rem",
                           }}
                       >
-                          {cookies.profile?.user?.companyName}
+                          {currentProfile?.user?.companyName}
                       </Typography.Text>
                   </>
               )}

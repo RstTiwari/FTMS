@@ -7,8 +7,12 @@ import {
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import React, { useEffect, useState } from "react";
-import { useParams, useNavigate, useLocation } from "react-router-dom";
-import { useCookies } from "react-cookie";
+import {
+    useParams,
+    useNavigate,
+    useLocation,
+    useOutletContext,
+} from "react-router-dom";
 import { pdf } from "@react-pdf/renderer";
 
 import CustomTable from "components/CustomTable";
@@ -44,8 +48,7 @@ import PartyWorkspace from "pages/Details/Customer/PartyWorkspace";
 
 const DetailsLayout = () => {
     const { tenantId, entity, id, pageNo, pageSize } = useParams();
-    const [cookies] = useCookies(["profile"]);
-    const profile = cookies.profile;
+    const { profile } = useOutletContext();
 
     const [selectedRowKey, setSelectedRowKey] = useState(null);
     const [selectedPartyId, setSelectedPartyId] = useState(null);

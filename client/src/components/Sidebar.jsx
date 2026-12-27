@@ -3,7 +3,6 @@ import * as Icons from "@ant-design/icons";
 import { useLocation, useNavigate } from "react-router-dom";
 import { APP_SIDEBAR, attachSidebarRoutes } from "Helper/appSidebar";
 import { canAccessEntity, canWriteEntity } from "Helper/roleAccess";
-import { useCookies } from "react-cookie";
 import { useAuth } from "state/AuthProvider";
 
 const CREATEABLE_KEYS = new Set([
@@ -27,15 +26,14 @@ const Sidebar = ({
     isSideBarClosed,
     setIsSidebarClosed,
     tenantId,
+    profile,
     isMobile,
     mobileOpen,
     setMobileOpen,
 }) => {
     const { pathname } = useLocation();
     const navigate = useNavigate();
-    const [cookies] = useCookies(["profile"]);
     const { appApiCall } = useAuth();
-    const profile = cookies.profile;
     const [openKey, setOpenKey] = useState("");
     const [remoteSidebar, setRemoteSidebar] = useState(null);
 

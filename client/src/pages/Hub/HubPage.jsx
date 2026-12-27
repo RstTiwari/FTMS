@@ -1,8 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Button, Modal, Table, Upload, message } from "antd";
 import { DeleteOutlined, EditOutlined } from "@ant-design/icons";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { useCookies } from "react-cookie";
+import {
+    useLocation,
+    useNavigate,
+    useParams,
+    useOutletContext,
+} from "react-router-dom";
 import { useAuth } from "state/AuthProvider";
 import NotificationHandler from "EventHandler/NotificationHandler";
 import AddBankAccountModal from "components/AddBankAccountModal";
@@ -52,7 +56,7 @@ const HubPage = () => {
     const { tenantId, pageKey } = useParams();
     const navigate = useNavigate();
     const location = useLocation();
-    const [cookies] = useCookies(["profile"]);
+    const { profile } = useOutletContext();
     const { appApiCall, adminApiCall } = useAuth();
     const [rows, setRows] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -60,7 +64,7 @@ const HubPage = () => {
     const [bankModalOpen, setBankModalOpen] = useState(false);
     const [editingBank, setEditingBank] = useState(null);
     const [savingBank, setSavingBank] = useState(false);
-    const canAddBank = canAccessEntity(cookies.profile, "bankaccounts");
+    const canAddBank = canAccessEntity(profile, "bankaccounts");
 
     const title = TITLES[pageKey] || pageKey;
 

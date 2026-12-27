@@ -19,7 +19,7 @@ import CustomFormTableList from "./CustomFormTableList";
 import NotesForm from "./NoteForm";
 import PaymentLayoutComponent from "./PaymentLayoutComponent";
 
-const WorkOrderForm = ({ form, entity }) => {
+const WorkOrderForm = ({ form, entity, tenantDefaults }) => {
   const handleItemsUpdate = (value, fieldName, rowName) => {
     const items = form.getFieldValue("items");
     console.log(value,fieldName,rowName,"==")
@@ -370,7 +370,11 @@ const WorkOrderForm = ({ form, entity }) => {
                       </div>
                   )}
               </Form.List>
-              <NotesForm form={ form} width="50vw" />
+              <NotesForm
+                  form={form}
+                  width="50vw"
+                  options={tenantDefaults?.notes || []}
+              />
 
           </div>
       </div>

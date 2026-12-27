@@ -137,6 +137,7 @@
 .erp-list-table .ant-table-content,
 .erp-list-table .ant-table-body {
   overflow-x: auto !important;
+  overflow-y: visible !important;
 }
 
 .erp-list-table .ant-table-cell-fix-left,

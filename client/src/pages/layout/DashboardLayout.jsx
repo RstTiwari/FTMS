@@ -23,6 +23,7 @@ const CustomLayout = ({ profile }) => {
                 isSideBarClosed={isSideBarClosed}
                 setIsSidebarClosed={setIsSidebarClosed}
                 tenantId={profile?.tenant?.tenantId}
+                profile={profile}
                 isMobile={isMobile}
                 mobileOpen={mobileOpen}
                 setMobileOpen={setMobileOpen}
@@ -49,7 +50,7 @@ const CustomLayout = ({ profile }) => {
                     }}
                 >
                     <div className="site-layout-background" style={{ minHeight: 360 }}>
-                        <Outlet />
+                        <Outlet context={{ profile }} />
                     </div>
                 </Content>
             </div>

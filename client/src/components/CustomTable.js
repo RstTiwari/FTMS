@@ -67,7 +67,7 @@ const CustomTable = ({
                 onRow={onRow}
                 pagination={pagination ? tableParams.pagination : false}
                 onChange={handleTableChange}
-                scroll={{ x: "max-content", y: "calc(100vh - 320px)" }}
+                scroll={{ x: "max-content" }}
                 tableLayout="auto"
                 locale={{ emptyText: "No records found" }}
             />

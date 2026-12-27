@@ -24,6 +24,7 @@ const UpdateCustomForm = ({ isModal = false, entity, id, closeModal }) => {
         useInitialFormValues(entity, "get", id);
     const [tenantDefaults, setTenantDefaults] = useState({
         terms: [],
+        notes: [],
         specification: [],
         formSettings: {},
     });
@@ -50,6 +51,7 @@ const UpdateCustomForm = ({ isModal = false, entity, id, closeModal }) => {
 
         setTenantDefaults({
             terms: result?.terms || [],
+            notes: result?.notes || [],
             specification: result?.specification || [],
             formSettings: getFormLayoutSettings(tenantId, result),
         });
@@ -106,7 +108,7 @@ const UpdateCustomForm = ({ isModal = false, entity, id, closeModal }) => {
                 values.image = response.result;
             }
         }
-        await handleFormSubmit(values, isAdmin);
+        await handleFormSubmit(values, isModal, undefined, isAdmin);
     };
 
     const handleValueChange = (changeValues, allValues) => {

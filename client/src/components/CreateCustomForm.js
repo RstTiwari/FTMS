@@ -41,6 +41,7 @@ const CustomForm = ({
     const [partyFormKey, setPartyFormKey] = useState(0);
        const [tenantDefaults, setTenantDefaults] = useState({
             terms: [],
+            notes: [],
             specification: [],
             formSettings: {},
         });
@@ -89,6 +90,7 @@ const CustomForm = ({
 
           setTenantDefaults({
             terms: result?.terms || [],
+            notes: result?.notes || [],
             specification: result?.specification || [],
             formSettings: getFormLayoutSettings(tenantId, result),
         });

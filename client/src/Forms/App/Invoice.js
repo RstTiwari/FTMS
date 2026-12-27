@@ -7,7 +7,7 @@ import AddressComponent from "components/Comman/AddressComponent";
 
 const { Title } = Typography;
 
-const QuotationForm = ({ form, entity }) => {
+const QuotationForm = ({ form, entity, tenantDefaults }) => {
     const [customerSelected, setCustomerSelected] = useState(false);
     const [disabled, setDisabled] = useState(false);
     const [sameAsBilling, setSameAsBilling] = useState(false);
@@ -250,7 +250,10 @@ const QuotationForm = ({ form, entity }) => {
 
 
             <CustomFormTableList form={form} />
-            <PaymentLayoutComponent form={form} />
+            <PaymentLayoutComponent
+                form={form}
+                tenantDefaults={tenantDefaults}
+            />
         </div>
     );
 };
