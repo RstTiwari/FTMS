@@ -217,7 +217,7 @@ export default function MoreActionDropDown({
             <PreviewModal
                 open={open}
                 onClose={() => setOpen(false)}
-                width={80}
+                width={96}
                 entity={entity}
                 id={rowData?._id}
                 no={rowData?.no}

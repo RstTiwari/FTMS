@@ -1,16 +1,18 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Button, Col, Divider, Dropdown, Form, message, Row, Modal } from "antd";
-import { CloseOutlined, DownOutlined } from "@ant-design/icons";
+import { Button, Col, Divider, Form, Row, Modal } from "antd";
+import { CloseOutlined, EyeOutlined } from "@ant-design/icons";
 import { DocumentFormContext, getFormLayoutSettings, isDocumentForm } from "Helper/formLayoutConfig";
 import { collectPartyValues } from "Forms/App/CoustomersForm";
 import { useParams } from "react-router-dom";
 import useFormActions from "Hook/useFormAction";
+import generateFormPdfPreview from "Helper/generateFormPdfPreview";
 
 import "../App.css";
 import CustomFormItem from "../module/Create/CreateModule";
 import { useAuth } from "state/AuthProvider";
 import NotificationHandler from "EventHandler/NotificationHandler";
 import { fetchTitleName } from "Helper/PageTitle";
+import PreviewModal from "components/Comman/PDFPreviewModal";
 
 
 const CustomForm = ({
@@ -28,15 +30,13 @@ const CustomForm = ({
     const entity = entityOfModal || entityOfForm;
     const { tenantId } = useParams();
 
-    const { appApiCall, adminApiCall } = useAuth();
+    const { appApiCall, adminApiCall, pdfGenerate } = useAuth();
 
     const [form] = Form.useForm();
     const [unfilledField, setUnfilledField] = useState(null);
     const [isFormChanged, setIsFormChanged] = useState(false); // Track form changes
-    const [open, setOpen] = useState(false);
-    const [data,setData] = useState(null)
-    const { pdfGenerate } = useAuth();
-    const [loading, setLoading] = useState(false); // Track loading state
+    const [previewOpen, setPreviewOpen] = useState(false);
+    const [previewInstance, setPreviewInstance] = useState(0);
     const keepOpenRef = useRef(false);
     const [partyFormKey, setPartyFormKey] = useState(0);
        const [tenantDefaults, setTenantDefaults] = useState({
@@ -45,31 +45,6 @@ const CustomForm = ({
             specification: [],
             formSettings: {},
         });
-
-       const fetchPdfUrl = async (data) => {
-        // let get the customer of vendor data
-        let checkFilterKey = ["quotations","invoices","challans"].includes(entity) ? "customer":"vendor"
-    
-        let cusOrVenData = await appApiCall("get","get",{},{id:data[checkFilterKey],entity:`${checkFilterKey}s`})
-        data[checkFilterKey] = cusOrVenData.result
-           try {
-               const url = await pdfGenerate(
-                   entity,
-                   id,
-                   null,
-                   "display",
-                   tenantId,
-                   true,
-                   data
-               );
-               return window.open(url, "_blank");
-           } catch (error) {
-               console.error("Failed to generate PDF:", error);
-               setLoading(false);
-           }
-       };
-
-      
 
     const { isLoading, error, handleFormSubmit } = useFormActions(
         entity,
@@ -106,6 +81,15 @@ const CustomForm = ({
     const isParty = entity === "customers";
     const isItem = entity === "products";
     const isDocument = isDocumentForm(entity);
+    const loadPreviewPdf = () =>
+        generateFormPdfPreview({
+            entity,
+            id,
+            tenantId,
+            values: form.getFieldsValue(true),
+            appApiCall,
+            pdfGenerate,
+        });
 
     const handleFormFinish = async (values) => {
         if (isParty) values = collectPartyValues(form, values);
@@ -169,11 +153,6 @@ const CustomForm = ({
         setIsFormChanged(true);
     };
 
-    const openPreviewModal = () => {
-        setData(form.getFieldsValue());
-        fetchPdfUrl(form.getFieldsValue());
-    };
-
     useEffect(() => {
         form.resetFields();
         if (prefillName) {
@@ -190,6 +169,7 @@ Kindly find attached Quote for the Play Equipments/Indoor Equipments/ Soft Play 
 
     return (
         <DocumentFormContext.Provider value={isDocument}>
+        <>
         <Form
             name={`${entity}Form`}
             form={form}
@@ -285,19 +265,16 @@ Kindly find attached Quote for the Play Equipments/Indoor Equipments/ Soft Play 
             )}
             {isDocument && (
                 <div className="vyapar-doc-form__footer">
-                    <Dropdown
-                        menu={{
-                            items: [
-                                { key: "preview", label: "Preview" },
-                                { key: "share", label: "Share" },
-                            ],
-                            onClick: () => openPreviewModal(),
+                    <Button
+                        htmlType="button"
+                        icon={<EyeOutlined />}
+                        onClick={() => {
+                            setPreviewInstance((instance) => instance + 1);
+                            setPreviewOpen(true);
                         }}
                     >
-                        <Button>
-                            Share <DownOutlined />
-                        </Button>
-                    </Dropdown>
+                        Preview
+                    </Button>
                     <Button
                         type="primary"
                         className="vyapar-doc-form__save"
@@ -309,6 +286,19 @@ Kindly find attached Quote for the Play Equipments/Indoor Equipments/ Soft Play 
                 </div>
             )}
         </Form>
+        {isDocument && (
+            <PreviewModal
+                key={previewInstance}
+                open={previewOpen}
+                onClose={() => setPreviewOpen(false)}
+                entity={entity}
+                id={id}
+                no={form.getFieldValue("no")}
+                tenantId={tenantId}
+                loadPdf={loadPreviewPdf}
+            />
+        )}
+        </>
         </DocumentFormContext.Provider>
     );
 };
