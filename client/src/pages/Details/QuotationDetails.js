@@ -33,7 +33,8 @@ const QuotationDetails = ({ quotation }) => {
         ON_HOLD: "orange",
     };
 
-    const { billingAddress, shippingAddress } = customer;
+    const billingAddress = quotation.billingAddress || customer?.billingAddress;
+    const shippingAddress = quotation.shippingAddress || customer?.shippingAddress;
 
     return (
         <Card title={`Quotation #${no}`} bordered={false}>

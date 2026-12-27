@@ -57,6 +57,7 @@ export const LIST_COLUMNS = {
     invoices: [
         col("invoiceDate", "Date", true, true),
         col("no", "Invoice No", true, true),
+        col("quotationNo", "Quote / Proforma No"),
         col("customer", "Party Name", true, true),
         col("transaction", "Transaction"),
         col("paymentType", "Payment Type"),
@@ -93,7 +94,6 @@ export const LIST_COLUMNS = {
         col("invoiceDate", "Invoice Date"),
         col("dueDate", "Due Date"),
         col("status", "Status"),
-        col("bank", "Bank"),
         col("grossTotal", "Gross Total"),
         col("taxAmount", "Tax Amount", false),
         col("grandTotal", "Grand Total"),

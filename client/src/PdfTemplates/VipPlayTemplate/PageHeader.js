@@ -188,9 +188,9 @@ const PageHeader = ({ organization, entityData, entityDetails = [], entity }) =>
                                                 fontFamily: "Helvetica-Bold",
                                             }}
                                         >
-                                            {item.label?.toUpperCase()}:{" "}
+                                            {String(item.label || "").toUpperCase()}:{" "}
                                         </Text>
-                                        {item.value?.toUpperCase()}
+                                        {String(item.value ?? "").toUpperCase()}
                                     </Text>
                                 ))}
                             </View>
@@ -224,9 +224,9 @@ const PageHeader = ({ organization, entityData, entityDetails = [], entity }) =>
                             style={{ ...styles.detailsItem2, fontSize }}
                         >
                             <Text style={{ fontFamily: "Helvetica-Bold" }}>
-                                {item.label?.toUpperCase()}:{" "}
+                                {String(item.label || "").toUpperCase()}:{" "}
                             </Text>
-                            {item.value?.toUpperCase()}
+                            {String(item.value ?? "").toUpperCase()}
                         </Text>
                     ))}
                 </View>

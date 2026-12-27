@@ -1,187 +1,250 @@
-import React, { useState, useEffect } from "react";
-import { Input, Button, Modal, Form ,Row,Col, Skeleton} from "antd";
+import React, { useCallback, useEffect, useState } from "react";
+import { Button, Col, Form, Input, InputNumber, Modal, Row, Skeleton } from "antd";
 import { SettingOutlined } from "@ant-design/icons";
-import { useParams } from "react-router-dom";
-import Counters from "Forms/App/Counters";
-import FormActionButtons from "./FormActionButton";
 import { useAuth } from "state/AuthProvider";
 import NotificationHandler from "EventHandler/NotificationHandler";
-import PageLoader from "pages/PageLoader";
 import { fetchTitleName } from "Helper/PageTitle";
+import "./CustomCounters.css";
 
-const CustomInputWithModal = ({ parentForm,preFillValue,updateInForm,width ,entity}) => {
+const formatNumber = (prefix, number, suffix) => {
+    const normalizedPrefix = String(prefix || "").trim().toUpperCase();
+    const normalizedSuffix = String(suffix || "").trim().toUpperCase();
+    if (number === undefined || number === null || number === "") return "";
+    return `${normalizedPrefix ? `${normalizedPrefix}-` : ""}${number}${normalizedSuffix}`;
+};
+
+const CustomInputWithModal = ({
+    parentForm,
+    preFillValue,
+    updateInForm,
+    width,
+    entity,
+}) => {
     const [modalVisible, setModalVisible] = useState(false);
     const [inputValue, setInputValue] = useState("");
-    const [loading,setLoading] = useState(false)
-    const [prefix, setPrefix] = useState("");
-    const [nextNumber, setNextNumber] = useState("");
+    const [loading, setLoading] = useState(false);
     const { appApiCall } = useAuth();
     const [form] = Form.useForm();
+    const documentName =
+        fetchTitleName(entity) ||
+        String(entity || "document")
+            .replace(/([a-z])([A-Z])/g, "$1 $2")
+            .replace(/s$/, "");
+    const previewPrefix = Form.useWatch("prefix", form);
+    const previewNumber = Form.useWatch("nextNumber", form);
+    const previewSuffix = Form.useWatch("suffix", form);
+    const preview = formatNumber(previewPrefix, previewNumber, previewSuffix);
 
-    const handleInputChange = (e) => {
-        setInputValue(e.target.value);
-        updateInForm(e.target.value);
-    };
+    const fetchCountersNumber = useCallback(
+        async (type) => {
+            if (type === "update") {
+                const prefix = parentForm?.getFieldValue("prefix");
+                const number = parentForm?.getFieldValue("no");
+                const suffix = parentForm?.getFieldValue("suffix");
+                form.setFieldsValue({
+                    prefix: prefix || "",
+                    nextNumber: number,
+                    suffix: suffix || "",
+                });
+                setInputValue(formatNumber(prefix, number, suffix));
+                return;
+            }
 
-    const openModal = async () => {
+            setLoading(true);
+            try {
+                const response = await appApiCall(
+                    "get",
+                    "fetchCountersNumber",
+                    {},
+                    { entityName: entity }
+                );
+                if (!response?.success) {
+                    throw new Error(response?.message || "Unable to load numbering.");
+                }
+
+                const { prefix = "", nextNumber = 1, suffix = "" } =
+                    response.result || {};
+                parentForm?.setFieldsValue({
+                    prefix,
+                    no: nextNumber,
+                    suffix,
+                });
+                form.setFieldsValue({
+                    prefix,
+                    nextNumber,
+                    suffix,
+                });
+                setInputValue(formatNumber(prefix, nextNumber, suffix));
+            } catch (error) {
+                NotificationHandler.error(error.message || "Unable to load numbering.");
+            } finally {
+                setLoading(false);
+            }
+        },
+        [appApiCall, entity, form, parentForm]
+    );
+
+    useEffect(() => {
+        const hasExistingNumber =
+            preFillValue !== undefined &&
+            preFillValue !== null &&
+            preFillValue !== "";
+        fetchCountersNumber(hasExistingNumber ? "update" : "create");
+    }, [fetchCountersNumber, preFillValue]);
+
+    const openModal = () => {
+        form.setFieldsValue({
+            prefix: parentForm?.getFieldValue("prefix") || "",
+            nextNumber: parentForm?.getFieldValue("no"),
+            suffix: parentForm?.getFieldValue("suffix") || "",
+        });
         setModalVisible(true);
     };
 
-    const closeModal = () => {
-        setModalVisible(false);
+    const closeModal = () => setModalVisible(false);
+
+    const handleFormFinish = (values) => {
+        const prefix = String(values.prefix || "").trim().toUpperCase();
+        const nextNumber = Number(values.nextNumber);
+        const suffix = String(values.suffix || "").trim().toUpperCase();
+        parentForm?.setFieldsValue({
+            prefix,
+            no: nextNumber,
+            suffix,
+        });
+        updateInForm?.(nextNumber);
+        const formatted = formatNumber(prefix, nextNumber, suffix);
+        setInputValue(formatted);
+        closeModal();
     };
-
-    const handleModalOk = () => {
-        setModalVisible(false);
-    };
-
-    const handleModalCancel = () => {
-        setModalVisible(false);
-    };
-   
-    const handleFormFinish = async (values) => {
-        let {prefix,nextNumber ,suffix} = values
-        parentForm.setFieldsValue({prefix:prefix,no:nextNumber,suffix:suffix||"" })
-        setInputValue(formateInputValue(prefix, nextNumber, suffix));
-        handleModalCancel()
-    };
-
-    const fetchCountersNumber = async (type) => {
-        if (type === "update") {
-            let prefix = parentForm?.getFieldValue("prefix");
-            let no = parentForm.getFieldValue("no");
-            let suffix = parentForm.getFieldValue("suffix");
-            setInputValue(formateInputValue(prefix, no, suffix));
-            form.setFieldsValue({
-                prefix: prefix?.toUpperCase(),
-                nextNumber: no,
-                suffix: suffix ? suffix?.toUpperCase() : "",
-            });
-        } else if (type === "create") {
-            const response = await appApiCall(
-                "get",
-                "fetchCountersNumber",
-                {},
-                { entityName: entity } 
-            );
-            if (response.success) {
-                const { prefix, nextNumber } = response.result;
-                parentForm.setFieldsValue({ prefix: prefix, no: nextNumber });
-                setInputValue(formateInputValue());
-                parentForm.setFieldsValue({ prefix: prefix, no: nextNumber });
-                form.setFieldsValue({
-                    prefix: prefix?.toUpperCase(),
-                    nextNumber: nextNumber,
-                });
-            } else {
-                return NotificationHandler.error(response.message);
-            }
-        } else {
-            return;
-        }
-    };
-
-    function formateInputValue() {
-        return `${
-            parentForm.getFieldValue("prefix")
-                ? parentForm.getFieldValue("prefix")?.toUpperCase()+"-"
-                : ""
-        }${parentForm.getFieldValue("no")}${
-            parentForm.getFieldValue("suffix")
-                ? parentForm.getFieldValue("suffix").toUpperCase()
-                : ""
-        }`;
-    }
-
-    useEffect(() => {
-        if (preFillValue) {
-            fetchCountersNumber("update")
-        } else {
-            fetchCountersNumber("create");
-        }
-    }, [preFillValue]);
-
-   console.log(inputValue,'===')
-
-    useEffect(()=>{
-    },[parentForm])
 
     return (
-        <div>
-            <Row style={{ position: "relative", width: width }}>
-                {inputValue ? (
-                    <Input
-                        value={inputValue}
-                        disabled
-                        onChange={handleInputChange}
-                        style={{ paddingRight: "30px", width: "100%" }}
-                    />
-                ) : (
-                    <Skeleton.Input />
-                )}
-
-                <Button
-                    icon={<SettingOutlined />}
-                    onClick={openModal}
-                    style={{
-                        position: "absolute",
-                        top: "50%",
-                        transform: "translateY(-50%)",
-                        right: "10px", // Adjust this value based on your preference
-                        zIndex: 1,
-                        border: "none",
-                        background: "transparent",
-                        padding: 0,
-                        height: "100%", // Ensure the button height matches the input height
-                    }}
+        <div className="counter-number-field" style={{ width }}>
+            {inputValue ? (
+                <Input
+                    aria-label={`${documentName} number`}
+                    className="counter-number-field__input"
+                    value={inputValue}
+                    readOnly
+                    suffix={
+                        <Button
+                            type="text"
+                            size="small"
+                            aria-label={`Configure ${documentName} number`}
+                            icon={<SettingOutlined />}
+                            onClick={openModal}
+                            disabled={loading}
+                        />
+                    }
                 />
-            </Row>
+            ) : (
+                <Skeleton.Input active block />
+            )}
 
             <Modal
+                className="counter-config-modal"
                 open={modalVisible}
-                onOk={handleModalOk}
+                onCancel={closeModal}
+                title={
+                    <div className="counter-config-modal__heading">
+                        <span className="counter-config-modal__icon">
+                            <SettingOutlined />
+                        </span>
+                        <div>
+                            <div>Configure {documentName} number</div>
+                            <span>Set the format used for this document.</span>
+                        </div>
+                    </div>
+                }
                 footer={null}
-                closeIcon={false}
-                width={"30vw"}
-                style={{ overflow:"auto" }}
-                bodyStyle={{
-                    overflow: "auto",
-                }}
+                destroyOnClose
+                width={600}
+                maskClosable={false}
             >
                 <Form
                     form={form}
+                    layout="vertical"
                     onFinish={handleFormFinish}
-                    initialValues={{}}
+                    className="counter-config-form"
                 >
-                    <Row align={"middle"}>
-                        <Col span={12}>
-                            <h3>{`CONFIGURE ${fetchTitleName(
-                                entity
-                            )?.toUpperCase()} NO`}</h3>
-                        </Col>
-                        <Col span={12} style={{ textAlign: "right" }}>
-                            <Button
-                                htmlType="submit"
-                                type="primary"
-                                style={{
-                                    backgroundColor: "#22b378",
-                                    cursor: "pointer",
-                                }}
+                    <div className="counter-config-preview">
+                        <span>Next {documentName} number</span>
+                        <strong>{preview || "Enter a number to preview"}</strong>
+                    </div>
+
+                    <Row gutter={16}>
+                        <Col xs={24} sm={12}>
+                            <Form.Item
+                                name="prefix"
+                                label="Prefix"
+                                rules={[
+                                    {
+                                        required: true,
+                                        message: "Enter a prefix.",
+                                    },
+                                    {
+                                        pattern: /^[A-Za-z0-9\s/-]+$/,
+                                        message: "Use letters, numbers, spaces, / or -.",
+                                    },
+                                ]}
                             >
-                                SAVE
-                            </Button>
-                            <Button onClick={handleModalCancel}>CLOSE</Button>
+                                <Input
+                                    maxLength={16}
+                                    placeholder={`${documentName} prefix`}
+                                    autoCapitalize="characters"
+                                />
+                            </Form.Item>
+                        </Col>
+                        <Col xs={24} sm={12}>
+                            <Form.Item
+                                name="nextNumber"
+                                label={`Next ${documentName} number`}
+                                rules={[
+                                    {
+                                        required: true,
+                                        message: "Enter the next number.",
+                                    },
+                                ]}
+                            >
+                                <InputNumber
+                                    min={1}
+                                    precision={0}
+                                    controls={false}
+                                    style={{ width: "100%" }}
+                                    placeholder="e.g. 101"
+                                />
+                            </Form.Item>
+                        </Col>
+                        <Col xs={24} sm={12}>
+                            <Form.Item
+                                name="suffix"
+                                label="Suffix"
+                                rules={[
+                                    {
+                                        pattern: /^[A-Za-z]?$/,
+                                        message: "Use one letter or leave it empty.",
+                                    },
+                                ]}
+                            >
+                                <Input
+                                    maxLength={1}
+                                    placeholder="Optional"
+                                    autoCapitalize="characters"
+                                />
+                            </Form.Item>
                         </Col>
                     </Row>
-                    {loading ? (
-                        <PageLoader
-                            text={"Updating Counter pls wait"}
-                            isLoading={loading}
-                            height="20px"
-                        />
-                    ) : (
-                        <Counters form={form} />
-                    )}
+
+                    <div className="counter-config-actions">
+                        <Button onClick={closeModal}>Cancel</Button>
+                        <Button
+                            type="primary"
+                            htmlType="submit"
+                            loading={loading}
+                        >
+                            Save numbering
+                        </Button>
+                    </div>
                 </Form>
             </Modal>
         </div>

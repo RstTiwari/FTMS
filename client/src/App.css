@@ -1206,6 +1206,15 @@
   min-width: 240px;
 }
 
+.vyapar-item-table__unit {
+  width: 88px;
+  min-width: 88px;
+}
+
+.vyapar-item-table__unit .ant-select {
+  width: 100%;
+}
+
 .vyapar-item-table__gear-cell {
   width: 44px;
   text-align: center;

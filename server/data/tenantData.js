@@ -30,11 +30,20 @@ const tenantSpecificData = {
                 { key: "quotations", label: "Estimate/Quotation", status: true },
                 { key: "invoices", label: "Sale Invoices", status: true },
                 { key: "cashinvoices", label: "Cash Invoice", status: true },
+                { key: "proformainvoices", label: "Proforma Invoice", status: true },
                 { key: "paymentsreceived", label: "Payment-In", status: true },
-                { key: "workorders", label: "Sale Order", status: true },
                 { key: "challans", label: "Delivery Challan", status: true },
                 { key: "salereturns", label: "Sale Return/ Credit Note", status: true },
                 { key: "pos", label: "POS", status: true },
+            ],
+        },
+        {
+            key: "production",
+            label: "Production",
+            icon: "BuildOutlined",
+            status: true,
+            children: [
+                { key: "workorders", label: "Work Order", status: true },
             ],
         },
         {

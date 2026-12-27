@@ -137,6 +137,7 @@ const COLUMN_RENDERERS = {
     },
     invoices: {
         no: (r) => docNo(r),
+        quotationNo: (r, d) => text(r.quotationNo, d),
         customer: (r, d) => party(r.customer?.name, d),
         invoiceDate: (r) => text(dateTime(r.invoiceDate)),
         dueDate: (r, d) => date(r.dueDate, d),
@@ -174,7 +175,6 @@ const COLUMN_RENDERERS = {
         invoiceDate: (r, d) => date(r.invoiceDate, d),
         dueDate: (r, d) => date(r.dueDate, d),
         status: (r, d, e, h) => statusCell("proformainvoices", r, d, h),
-        bank: (r, d) => text(r.bank, d),
         grossTotal: (r, d) => amount(r.grossTotal, d),
         taxAmount: (r, d) => amount(r.taxAmount, d),
         grandTotal: (r, d) => amount(r.grandTotal, d),

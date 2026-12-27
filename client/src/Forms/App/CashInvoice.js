@@ -8,6 +8,7 @@ import AddressComponent from "components/Comman/AddressComponent";
 const { Title } = Typography;
 
 const CashInvoice = ({ form, entity, tenantDefaults }) => {
+    const isProformaInvoice = entity === "proformainvoices";
     const [customerSelected, setCustomerSelected] = useState(false);
     const [disabled, setDisabled] = useState(false);
     const [sameAsBilling, setSameAsBilling] = useState(false);
@@ -16,6 +17,14 @@ const CashInvoice = ({ form, entity, tenantDefaults }) => {
         const customer = form.getFieldValue("customer");
         setCustomerSelected(!!customer);
     }, [form.getFieldValue("customer")]);
+
+    useEffect(() => {
+        if (!form.getFieldValue("type")) {
+            form.setFieldsValue({
+                type: isProformaInvoice ? "PROFORMA INVOICE" : "CASH INVOICE",
+            });
+        }
+    }, [form, isProformaInvoice]);
 
     const handleSameAsBillingChange = (e) => {
         const isChecked = e.target.checked;
@@ -148,7 +157,7 @@ const CashInvoice = ({ form, entity, tenantDefaults }) => {
 
             {/* INVOICE INFO */}
             <FormItemCol
-                label={"Invoice#"}
+                label={isProformaInvoice ? "Proforma Invoice#" : "Invoice#"}
                 name={"no"}
                 required
                 type={"counters"}
@@ -162,27 +171,33 @@ const CashInvoice = ({ form, entity, tenantDefaults }) => {
                 preFillValue={form.getFieldValue("no")}
             />
 
-            <FormItemCol
-                labelAlign="left"
-                required={true}
-                name={'type'}
-                labelCol={{ span: 8 }}
-                rules={[
-                    {
-                        required: "true",
-                        message: "Plese Select Type",
-                    },
-                ]}
-                label={"TYPE"}
-                type={"selectcomponent"}
-                width={"30vw"}
-                fieldName={"type"}
-                entity={entity}
-                form={form}
-                options={
-                    [{ label: "CASH INVOICE", value: "CASH INVOICE" }]
-                }
-            />
+            {isProformaInvoice ? (
+                <FormItemCol
+                    name="type"
+                    hidden
+                    preFillValue="PROFORMA INVOICE"
+                />
+            ) : (
+                <FormItemCol
+                    labelAlign="left"
+                    required
+                    name="type"
+                    labelCol={{ span: 8 }}
+                    rules={[
+                        {
+                            required: true,
+                            message: "Please select the invoice type",
+                        },
+                    ]}
+                    label="TYPE"
+                    type="selectcomponent"
+                    width="30vw"
+                    fieldName="type"
+                    entity={entity}
+                    form={form}
+                    options={[{ label: "CASH INVOICE", value: "CASH INVOICE" }]}
+                />
+            )}
             <FormItemCol
                 label={"Invoice Date"}
                 name={"invoiceDate"}
@@ -231,19 +246,26 @@ const CashInvoice = ({ form, entity, tenantDefaults }) => {
                 preFillValue={form.getFieldValue("dueDate")}
                 updateInForm={(value) => handleItemsUpdate(value, "dueDate")}
             />
-            <FormItemCol
-                label="Select bank"
-                name="bank"
-                labelAlign="left"
-                width={"30vw"}
-                required={true}
-                form={form}
-                rules={[{ required: true, message: "Bank Selection is Required" }]}
-                labelCol={{ span: 8 }}
-                updateInForm={(val) => (form.setFieldValue("bank", val), console.log(val, "vallll"))}
-                preFillValue={form.getFieldValue("bank")}
-                type={"bank"}
-            />
+            {!isProformaInvoice && (
+                <FormItemCol
+                    label="Select bank"
+                    name="bank"
+                    labelAlign="left"
+                    width="30vw"
+                    required
+                    form={form}
+                    rules={[
+                        {
+                            required: true,
+                            message: "Bank Selection is Required",
+                        },
+                    ]}
+                    labelCol={{ span: 8 }}
+                    updateInForm={(value) => form.setFieldValue("bank", value)}
+                    preFillValue={form.getFieldValue("bank")}
+                    type="bank"
+                />
+            )}
             <FormItemCol
                 label={"Driver Phone No"}
                 name={"deriverContactNo"}

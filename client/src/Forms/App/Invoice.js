@@ -186,6 +186,15 @@ const QuotationForm = ({ form, entity, tenantDefaults }) => {
                     handleItemsUpdate(value, "invoiceDate")
                 }
             />
+            <FormItemCol
+                label={"Quote / Proforma No."}
+                name={"quotationNo"}
+                labelCol={{ span: 8 }}
+                width={"30vw"}
+                type={"text"}
+                tooltip={"Enter the existing quotation or proforma invoice number"}
+                preFillValue={form.getFieldValue("quotationNo")}
+            />
                   <FormItemCol
                 name={"prefix"}
                 labelAlign="left"

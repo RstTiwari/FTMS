@@ -1,5 +1,6 @@
 import checkDbForEntity from "../../Helper/databaseSelector.js";
 import { normalizePartyValues } from "../../Helper/normalizeParty.js";
+import validateInvoiceReference from "../../Helper/validateInvoiceReference.js";
 
 const create = async (req, res, next) => {
     try {
@@ -9,6 +10,9 @@ const create = async (req, res, next) => {
 
         if(!entity || !values){
             throw new Error("invalid payload")
+        }
+        if (entity === "invoices") {
+            await validateInvoiceReference(values.quotationNo, tenantId);
         }
 
         // Finding the DataBase for the Entity
@@ -21,6 +25,9 @@ const create = async (req, res, next) => {
                 values.type === "VENDOR" ? "pay" : "receive";
         }
         if (entity === "invoices" && !values.type) values.type = "INVOICE";
+        if (entity === "proformainvoices" && !values.type) {
+            values.type = "PROFORMA INVOICE";
+        }
         if (entity === "vendors") values.type = values.type || "VENDOR";
         if (entity === "products" && !values.code) delete values.code;
         if (entity === "products" && Array.isArray(values.components)) {

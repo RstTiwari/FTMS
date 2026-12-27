@@ -11,6 +11,7 @@ const CREATEABLE_KEYS = new Set([
     "invoices",
     "quotations",
     "cashinvoices",
+    "proformainvoices",
     "bankaccounts",
     "paymentsreceived",
     "workorders",

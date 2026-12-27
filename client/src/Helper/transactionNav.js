@@ -18,6 +18,12 @@ export const TRANSACTION_SWITCHER = [
         addLabel: "Add Cash Invoice",
     },
     {
+        entity: "proformainvoices",
+        label: "Proforma Invoice",
+        group: "sale",
+        addLabel: "Add Proforma Invoice",
+    },
+    {
         entity: "paymentsreceived",
         label: "Payment-In",
         group: "sale",
@@ -25,8 +31,8 @@ export const TRANSACTION_SWITCHER = [
     },
     {
         entity: "workorders",
-        label: "Sale Order",
-        group: "sale",
+        label: "Work Order",
+        group: "production",
         addLabel: "Add Work Order",
     },
     {
@@ -62,6 +68,7 @@ export const MASTER_TITLES = {
     user: "Users",
     salereturns: "Sale Return/ Credit Note",
     purchaseorders: "Purchase Order",
+    workorders: "Work Order",
 };
 
 export const LIST_DATE_FILTER_ENTITIES = [

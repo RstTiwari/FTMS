@@ -1,5 +1,6 @@
 import checkDbForEntity from "../../Helper/databaseSelector.js";
 import { normalizePartyValues } from "../../Helper/normalizeParty.js";
+import validateInvoiceReference from "../../Helper/validateInvoiceReference.js";
 
 const update = async (req, res, next) => {
     try {
@@ -9,6 +10,12 @@ const update = async (req, res, next) => {
         let filter = { _id: id, tenantId: tenantId };
         const database = checkDbForEntity(entity);
         console.log(values)
+        if (
+            entity === "invoices" &&
+            Object.prototype.hasOwnProperty.call(values, "quotationNo")
+        ) {
+            await validateInvoiceReference(values.quotationNo, tenantId);
+        }
 
         //Fist find the Document You want to update .
         let existingObj = await database.findOne(filter);

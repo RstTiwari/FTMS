@@ -174,7 +174,7 @@ const AddressColumn = ({ title, addresses, onChange, onDraftChange }) => {
             )}
             {addresses.map((addr, index) => (
                 <div
-                    key={`${title}-${index}`}
+                    key={addr._id || `${title}-${index}`}
                     className={`party-address-card ${index === 0 ? "is-default" : ""}`}
                     onClick={() => makeDefault(index)}
                 >

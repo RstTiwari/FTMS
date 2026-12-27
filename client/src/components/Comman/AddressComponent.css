@@ -1,0 +1,73 @@
+.party-address-grid {
+    margin-bottom: 16px;
+}
+
+.party-address-display-card {
+    height: 100%;
+}
+
+.party-address-display-card .ant-card-head {
+    min-height: 44px;
+}
+
+.party-address-display-card .ant-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 110px;
+}
+
+.party-address-card__actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.party-address-select {
+    width: 100%;
+}
+
+.party-address-card__details {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    color: #475569;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.party-address-card__details strong {
+    color: #0f172a;
+}
+
+.party-address-card__empty {
+    color: #64748b;
+}
+
+.party-address-editor-modal__hint {
+    margin: 0 0 16px;
+    color: #64748b;
+}
+
+.party-address-editor-modal__saved-address {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 16px;
+    color: #334155;
+    font-weight: 500;
+}
+
+.party-address-editor-form .ant-form-item {
+    margin-bottom: 16px;
+}
+
+@media (max-width: 575px) {
+    .party-address-display-card .ant-card-extra {
+        padding: 0;
+    }
+
+    .party-address-card__actions {
+        gap: 0;
+    }
+}

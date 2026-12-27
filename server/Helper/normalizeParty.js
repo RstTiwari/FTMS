@@ -9,6 +9,7 @@ const hasAddress = (addr = {}) =>
     );
 
 const cleanAddress = (addr = {}) => ({
+    ...(addr._id ? { _id: addr._id } : {}),
     name: addr.name || "",
     street1: addr.street1 || addr.text || "",
     street2: addr.street2 || "",
@@ -22,16 +23,18 @@ const cleanAddress = (addr = {}) => ({
 const uniqueAddresses = (list = []) => {
     const seen = new Set();
     return list.filter((addr) => {
-        const key = [
-            addr.street1,
-            addr.street2,
-            addr.city,
-            addr.state,
-            addr.pincode,
-            addr.text,
-        ]
-            .join("|")
-            .toLowerCase();
+        const key = addr._id
+            ? `id:${String(addr._id)}`
+            : [
+                  addr.street1,
+                  addr.street2,
+                  addr.city,
+                  addr.state,
+                  addr.pincode,
+                  addr.text,
+              ]
+                  .join("|")
+                  .toLowerCase();
         if (!hasAddress(addr) || seen.has(key)) return false;
         seen.add(key);
         return true;

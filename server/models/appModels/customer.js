@@ -56,6 +56,7 @@ const coustomerSchema = new mongoose.Schema(
             type:String
         },
         billingAddress: {
+            name: String,
             street1: String,
             street2: String,
             city: String,
@@ -76,6 +77,7 @@ const coustomerSchema = new mongoose.Schema(
         },
         billingAddresses: [
             {
+                name: String,
                 street1: String,
                 street2: String,
                 city: String,

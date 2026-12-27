@@ -453,7 +453,6 @@ const DetailsLayout = () => {
                                     "paymentsmade",
                                     "invoices",
                                     "cashinvoices",
-                                    "proformainvoices",
                                 ].includes(entity) && (
                                     <BankSelect
                                         width="160px"

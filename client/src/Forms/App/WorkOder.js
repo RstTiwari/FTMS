@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Form,
   Select,
@@ -16,19 +16,25 @@ import FormItemCol from "components/Comman/FormItemCol";
 import Taglabel from "components/Comman/Taglabel";
 import CoustomButton from "components/Comman/CoustomButton";
 import CustomFormTableList from "./CustomFormTableList";
+import ItemImageUpload from "components/Comman/ItemImageUpload";
 import NotesForm from "./NoteForm";
 import PaymentLayoutComponent from "./PaymentLayoutComponent";
 
 const WorkOrderForm = ({ form, entity, tenantDefaults }) => {
-  const handleItemsUpdate = (value, fieldName, rowName) => {
+  const [productImageRows, setProductImageRows] = useState({});
+  const handleItemsUpdate = (value, fieldName, rowName, rowKey) => {
     const items = form.getFieldValue("items");
     console.log(value,fieldName,rowName,"==")
     let tempObj = items[rowName];
     console.log(value, "value", fieldName);
     if (fieldName === "product") {
       let { details } = value;
+      setProductImageRows((current) => ({
+        ...current,
+        [rowKey]: Boolean(details?.image),
+      }));
       tempObj.description = value?.description;
-      tempObj.image = details.image || "  ";
+      tempObj.image = details.image || "";
     } else if (fieldName === "qty") {
       tempObj.qty = value;
     }
@@ -196,7 +202,7 @@ const WorkOrderForm = ({ form, entity, tenantDefaults }) => {
             </Col> */}
                       <Col
                           className="gutter-row"
-                          span={16}
+                          span={10}
                           style={{
                               borderRight: "1px solid #bfbfbb",
                               textAlign: "center",
@@ -205,9 +211,20 @@ const WorkOrderForm = ({ form, entity, tenantDefaults }) => {
                       >
                           <Taglabel text={"ITEM DESCRIPTION"} weight={700} />
                       </Col>
+                    <Col
+                          className="gutter-row"
+                          span={3}
+                          style={{
+                              borderRight: "1px solid #bfbfbb",
+                              textAlign: "center",
+                              minWidth: "180px",
+                          }}
+                      >
+                          <Taglabel text={"IMAGE"} />
+                      </Col>
                       <Col
                           className="gutter-row"
-                          span={8}
+                          span={3}
                           style={{
                               borderRight: "1px solid #bfbfbb",
                               textAlign: "center",
@@ -216,6 +233,7 @@ const WorkOrderForm = ({ form, entity, tenantDefaults }) => {
                       >
                           <Taglabel text={"QTY"} />
                       </Col>
+
                   </Row>
               </div>
 
@@ -271,7 +289,7 @@ const WorkOrderForm = ({ form, entity, tenantDefaults }) => {
                     </Col> */}
                                       <Col
                                           className="gutter-row"
-                                          span={16}
+                                          span={10}
                                           style={{
                                               textAlign: "center",
                                               minWidth: "300px",
@@ -285,12 +303,17 @@ const WorkOrderForm = ({ form, entity, tenantDefaults }) => {
                                                   entity={"products"}
                                                   fieldName={"name"}
                                                   updateInForm={(value) =>
-                                                      handleItemsUpdate(
-                                                          value,
-                                                          "product",
-                                                          name
-                                                      )
+                                                      handleItemsUpdate(value, "product", name, key)
                                                   }
+                                                  onProductClear={() => {
+                                                      const items = [...(form.getFieldValue("items") || [])];
+                                                      items[name] = { ...items[name], image: "" };
+                                                      form.setFieldsValue({ items });
+                                                      setProductImageRows((current) => ({
+                                                          ...current,
+                                                          [key]: false,
+                                                      }));
+                                                  }}
                                                   preFillValue={
                                                       form.getFieldValue(
                                                           "items"
@@ -302,7 +325,20 @@ const WorkOrderForm = ({ form, entity, tenantDefaults }) => {
                                               />
                                           </Form.Item>
                                       </Col>
-                                      <Col span={7}>
+                                      <Col
+                                          span={3}
+                                          style={{ minWidth: "180px" }}
+                                      >
+                                          <Form.Item
+                                              {...restField}
+                                              name={[name, "image"]}
+                                          >
+                                              <ItemImageUpload
+                                                  readOnly={Boolean(productImageRows[key])}
+                                              />
+                                          </Form.Item>
+                                      </Col>
+                                      <Col span={4}>
                                           <Form.Item
                                               {...restField}
                                               name={[name, "qty"]}
@@ -324,6 +360,7 @@ const WorkOrderForm = ({ form, entity, tenantDefaults }) => {
                                               />
                                           </Form.Item>
                                       </Col>
+
                                       <Col
                                           span={1}
                                           style={{ textAlign: "center" }}

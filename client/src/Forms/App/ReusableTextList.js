@@ -21,7 +21,6 @@ const { Panel } = Collapse;
 
 const APPLICABLE_DOCUMENTS = [
     { label: "Sales Invoice", value: "salesInvoice" },
-    { label: "Sale Order", value: "saleOrder" },
     { label: "Delivery Challan", value: "deliveryChallan" },
     { label: "Estimation/Quotation", value: "estimationQuotation" },
     { label: "Purchase Bill", value: "purchaseBill" },

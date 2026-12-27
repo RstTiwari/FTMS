@@ -9,7 +9,7 @@ const hederTitleMap = {
     expenses: "Expenses",
     vendors: "Vendor",
     purchases: "Purchase Bills",
-    workorders: "Sale Order",
+    workorders: "Work Order",
     products: "Items",
     salereturns: "Sale Return",
     purchaseorders: "Purchase Order",

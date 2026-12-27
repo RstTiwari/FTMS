@@ -12,7 +12,17 @@ const QuotationForm = ({ form, entity, tenantDefaults }) => {
     useEffect(() => {
         const customer = form.getFieldValue("customer");
         if (customer) setCustomerSelected(customer);
+        if (!form.getFieldValue("type")) {
+            form.setFieldsValue({ type: "QUOTATION" });
+        }
     }, [form]);
+    const typeOptions =
+        form.getFieldValue("type") === "PROFORMA INVOICE"
+            ? [
+                  { label: "QUOTATION", value: "QUOTATION" },
+                  { label: "PROFORMA INVOICE (LEGACY)", value: "PROFORMA INVOICE" },
+              ]
+            : [{ label: "QUOTATION", value: "QUOTATION" }];
     const handleItemsUpdate = (value, filedName, rowName) => {
         const items = form.getFieldValue("items");
         let temObj = items[rowName];
@@ -99,7 +109,6 @@ const QuotationForm = ({ form, entity, tenantDefaults }) => {
             grandTotal: Math.ceil(grandTotal),
         });
     };
-    const [hideAddress,setHideAddress] = useState(false)
     const { tenantId } = useParams();
 
     useEffect(() => {
@@ -157,15 +166,20 @@ const QuotationForm = ({ form, entity, tenantDefaults }) => {
                 name={"address"}
                 labelAlign="left"
                 type={"text"}
-                required ={true}
+                required={!customerSelected}
+                hidden={customerSelected}
                 labelCol={{ span: 8 }}
                 width={"30vw"}
-                rules={[
-                    {
-                        required: "true",
-                        message: "Please Provide  Address",
-                    },
-                ]}
+                rules={
+                    customerSelected
+                        ? []
+                        : [
+                              {
+                                  required: true,
+                                  message: "Please Provide Address",
+                              },
+                          ]
+                }
             />
             <FormItemCol
                 label={"#Quote"}
@@ -188,27 +202,7 @@ const QuotationForm = ({ form, entity, tenantDefaults }) => {
                 entity={entity}
                 preFillValue={form.getFieldValue("no")}
             />
-            <FormItemCol
-                labelAlign="left"
-                required={true}
-                name={'type'}
-                labelCol={{ span: 8 }}
-                rules={[
-                    {
-                        required: "true",
-                        message: "Plese Select Type",
-                    },
-                ]}
-                label={"TYPE"}
-                type={"selectcomponent"}
-                width={"30vw"}
-                fieldName={"type"}
-                entity={entity}
-                form={form}
-                options={
-                    [{ label: "QUOTATION", value: "QUOTATION" }, { label: "PROFORMA INVOICE", value: "PROFORMA INVOICE" }]
-                }
-            />
+
             <FormItemCol
                 name={"prefix"}
                 labelAlign="left"
