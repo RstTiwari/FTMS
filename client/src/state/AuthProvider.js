@@ -149,16 +149,33 @@ export const AuthProvider = ({ children }) => {
               throw new Error("Network response was not ok");
           }
           if (callApi) {
-              if (entity === "invoices") {
-                  let response = await appApiCall(
+              const entityData = { ...(localData || {}) };
+              const customer = entityData.customer;
+              if (
+                  entity === "invoices" &&
+                  !(customer && typeof customer === "object" && customer.name)
+              ) {
+                  const customerId =
+                      customer && typeof customer === "object"
+                          ? customer._id
+                          : customer;
+                  if (!customerId) {
+                      throw new Error("Select a customer before previewing.");
+                  }
+                  const customerResponse = await appApiCall(
                       "get",
                       "get",
                       {},
-                      { entity: "customers", id: localData["customer"] }
+                      { entity: "customers", id: customerId }
                   );
-                  localData["customer"] = response.result;
+                  if (!customerResponse?.success || !customerResponse.result) {
+                      throw new Error(
+                          customerResponse?.message || "Could not load customer."
+                      );
+                  }
+                  entityData.customer = customerResponse.result;
               }
-              response.data.entityData = localData;
+              response.data.entityData = entityData;
           }
 
           // Generate the blob from the document

@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from "react";
-import { Select, Space, Col, Row } from "antd";
+import React, { useEffect, useMemo, useState } from "react";
+import { Alert, Select, Space } from "antd";
 import { useAuth } from "state/AuthProvider";
 import CustomerStatement from "./CustomerStatement";
 import PageLoader from "pages/PageLoader";
@@ -28,62 +28,114 @@ const buildPeriodOptions = () => {
 const LeadgerDetails = ({ id, type }) => {
     const [selectedPeriod, setSelectedPeriod] = useState(null);
     const [data, setData] = useState(null);
+    const [loadedRequestKey, setLoadedRequestKey] = useState(null);
     const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
     const { appApiCall } = useAuth();
     const periodOptions = useMemo(() => buildPeriodOptions(), []);
+    const requestKey = JSON.stringify([id, type, selectedPeriod]);
 
-    const fetchLedgerData = async (period) => {
+    useEffect(() => {
+        if (!id || !selectedPeriod) {
+            setData(null);
+            setLoadedRequestKey(null);
+            setLoading(false);
+            setError("");
+            return undefined;
+        }
+
+        let active = true;
         setLoading(true);
-        const response = await appApiCall(
-            "get",
-            "getLedger",
-            {},
-            {
-                id,
-                type,
-                period,
-            }
-        );
-        setData(response?.result || null);
-        setLoading(false);
-    };
+        setError("");
 
-    const handleSelectChange = (value) => {
-        setSelectedPeriod(value);
-        fetchLedgerData(value);
-    };
+        const fetchLedgerData = async () => {
+            try {
+                const response = await appApiCall(
+                    "get",
+                    "getLedger",
+                    {},
+                    { id, type, period: selectedPeriod }
+                );
+                if (!active) return;
+                if (!response?.success) {
+                    setData(null);
+                    setError(response?.message || "Could not load statement.");
+                } else {
+                    setData(response.result || null);
+                }
+                setLoadedRequestKey(requestKey);
+            } catch (requestError) {
+                if (!active) return;
+                setData(null);
+                setError(requestError.message || "Could not load statement.");
+                setLoadedRequestKey(requestKey);
+            } finally {
+                if (active) setLoading(false);
+            }
+        };
+
+        fetchLedgerData();
+        return () => {
+            active = false;
+        };
+    }, [appApiCall, id, requestKey, selectedPeriod, type]);
+
+    const currentData =
+        loadedRequestKey === requestKey ? data : null;
+    const showLoading =
+        Boolean(selectedPeriod) &&
+        (loading || loadedRequestKey !== requestKey);
 
     return (
-        <>
+        <div className="party-statement">
             <Space direction="horizontal" align="start" size="middle">
                 <Select
-                    style={{ width: 220 }}
+                    className="party-statement__period"
                     placeholder="Select Period"
                     options={periodOptions}
-                    onChange={handleSelectChange}
+                    onChange={setSelectedPeriod}
                     value={selectedPeriod}
                 />
             </Space>
-            {loading ? (
-                <PageLoader text="Loading statement" height="20px" />
-            ) : data ? (
-                <Col>
-                    <Row justify={"end"}>
+            {showLoading ? (
+                <PageLoader
+                    isLoading
+                    text="Loading statement"
+                    height="30vh"
+                />
+            ) : error ? (
+                <Alert
+                    className="party-statement__error"
+                    type="error"
+                    showIcon
+                    message="Statement could not be loaded"
+                    description={error}
+                />
+            ) : currentData ? (
+                <div className="party-statement__content">
+                    <div className="party-statement__toolbar">
                         <PDFDownloadLink
-                            document={<CustomerStatementPDF result={data} />}
-                            fileName={`${data?.partyData?.name}_statement.pdf`}
+                            className="party-statement__download"
+                            document={<CustomerStatementPDF result={currentData} />}
+                            fileName={`${currentData?.partyData?.name || "party"}_statement.pdf`}
                         >
                             {({ loading: pdfLoading }) =>
-                                pdfLoading ? "Loading..." : "Download PDF"
+                                pdfLoading ? "Preparing PDF..." : "Download PDF"
                             }
                         </PDFDownloadLink>
-                    </Row>
-                    <CustomerStatement result={data} />
-                </Col>
+                    </div>
+                    <CustomerStatement result={currentData} />
+                </div>
+            ) : selectedPeriod ? (
+                <div className="party-workspace__empty">
+                    No statement data found for this period.
+                </div>
             ) : (
-                <div className="party-workspace__empty">Select a period to view the statement.</div>
+                <div className="party-workspace__empty">
+                    Select a period to view the statement.
+                </div>
             )}
-        </>
+        </div>
     );
 };
 

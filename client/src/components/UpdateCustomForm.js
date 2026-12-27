@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
-import { Form, Row, Button, Col, Modal, Dropdown } from "antd";
-import { CloseOutlined, DownOutlined } from "@ant-design/icons";
+import { Form, Row, Button, Col, Modal } from "antd";
+import { CloseOutlined, EyeOutlined } from "@ant-design/icons";
 import { DocumentFormContext, getFormLayoutSettings, isDocumentForm } from "Helper/formLayoutConfig";
 import { collectPartyValues } from "Forms/App/CoustomersForm";
 import "../App.css";
@@ -12,14 +12,18 @@ import useInitialFormValues from "Hook/useIntialFormValues";
 import UpdateModule from "module/UpdateModule/UpdateModule";
 import PageLoader from "pages/PageLoader";
 import { fetchTitleName } from "Helper/PageTitle";
+import generateFormPdfPreview from "Helper/generateFormPdfPreview";
+import PreviewModal from "components/Comman/PDFPreviewModal";
 
 const UpdateCustomForm = ({ isModal = false, entity, id, closeModal }) => {
     const { tenantId } = useParams()
-    const { appApiCall, adminApiCall } = useAuth();
+    const { appApiCall, adminApiCall, pdfGenerate } = useAuth();
     const [form] = Form.useForm();
     const [unfilledField, setUnfilledField] = useState(null);
     const [changedField, setChangedField] = useState({});
     const [isFormChanged, setIsFormChanged] = useState(false); // Track form changes
+    const [previewOpen, setPreviewOpen] = useState(false);
+    const [previewInstance, setPreviewInstance] = useState(0);
     const { isFetching, initialValues, fetchInitialValues } =
         useInitialFormValues(entity, "get", id);
     const [tenantDefaults, setTenantDefaults] = useState({
@@ -86,6 +90,15 @@ const UpdateCustomForm = ({ isModal = false, entity, id, closeModal }) => {
     const isParty = entity === "customers";
     const isItem = entity === "products";
     const isDocument = isDocumentForm(entity);
+    const loadPreviewPdf = () =>
+        generateFormPdfPreview({
+            entity,
+            id,
+            tenantId,
+            values: form.getFieldsValue(true),
+            appApiCall,
+            pdfGenerate,
+        });
     const handleFormUpdate = async (values) => {
         if (isParty) values = collectPartyValues(form, values);
         // Checking if image contains image object and is updated
@@ -145,6 +158,7 @@ const UpdateCustomForm = ({ isModal = false, entity, id, closeModal }) => {
 
     return (
         <DocumentFormContext.Provider value={isDocument}>
+        <>
         <Form
             name={`${entity}Form`}
             form={form}
@@ -219,18 +233,16 @@ const UpdateCustomForm = ({ isModal = false, entity, id, closeModal }) => {
             )}
             {isDocument && (
                 <div className="vyapar-doc-form__footer">
-                    <Dropdown
-                        menu={{
-                            items: [
-                                { key: "preview", label: "Preview" },
-                                { key: "share", label: "Share" },
-                            ],
+                    <Button
+                        htmlType="button"
+                        icon={<EyeOutlined />}
+                        onClick={() => {
+                            setPreviewInstance((instance) => instance + 1);
+                            setPreviewOpen(true);
                         }}
                     >
-                        <Button>
-                            Share <DownOutlined />
-                        </Button>
-                    </Dropdown>
+                        Preview
+                    </Button>
                     <Button
                         type="primary"
                         className="vyapar-doc-form__save"
@@ -241,6 +253,19 @@ const UpdateCustomForm = ({ isModal = false, entity, id, closeModal }) => {
                 </div>
             )}
         </Form>
+        {isDocument && (
+            <PreviewModal
+                key={previewInstance}
+                open={previewOpen}
+                onClose={() => setPreviewOpen(false)}
+                entity={entity}
+                id={id}
+                no={form.getFieldValue("no")}
+                tenantId={tenantId}
+                loadPdf={loadPreviewPdf}
+            />
+        )}
+        </>
         </DocumentFormContext.Provider>
     );
 };
