@@ -30,11 +30,7 @@ const useAuthApiCall = (backendApi) => {  // backendApi is backend backendApi
                 response?.result?.token,
                 response?.result?.expiresIn
             );
-            storeLocalData(
-                "profile",
-                JSON.stringify(response?.result),
-                response?.result?.expiresIn
-            );
+            localStorage.setItem("profile", JSON.stringify(response?.result));
             navigate("/");
         } else if (backendApi === "register") {
             storeLocalData(user?.userId, response.result);
@@ -46,11 +42,7 @@ const useAuthApiCall = (backendApi) => {  // backendApi is backend backendApi
                 response?.result?.token,
                 response?.result?.expiresIn
             );
-            storeLocalData(
-                "profile",
-                JSON.stringify(response?.result),
-                response?.result?.expiresIn
-            );
+            localStorage.setItem("profile", JSON.stringify(response?.result));
             navigate("/");
         } else if (backendApi === "forgetPassword") {
             console.log(user.userId,response.result,"==")

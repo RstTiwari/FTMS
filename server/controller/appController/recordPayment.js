@@ -1,4 +1,5 @@
 import checkDbForEntity from "../../Helper/databaseSelector.js";
+import vendorDb from "../../models/appModels/vendor.js";
 
 const recordPayment = async (req, res, next) => {
     try {
@@ -100,6 +101,13 @@ const recordPayment = async (req, res, next) => {
                 _id: id,
                 tenantId: tenantId,
             });
+            if (!vendorData) {
+                vendorData = await vendorDb.findOne({
+                    _id: id,
+                    tenantId: tenantId,
+                });
+                VendorDatabase = vendorDb;
+            }
 
             // If Vendor is having Advance, take it into account and update the account
             if (vendorData?.advanceAmount > 0) {

@@ -40,6 +40,12 @@ router.post(
   authMethod.isValidAuthtoken,
   appRoutes.updateStatus
 );
+router.post("/duplicate", authMethod.isValidAuthtoken, appRoutes.duplicate);
+router.post(
+  "/convertToReturn",
+  authMethod.isValidAuthtoken,
+  appRoutes.convertToReturn
+);
 router.get("/pdf", appRoutes.genratePdf);
 router.post("/upload", type, authMethod.isValidAuthtoken, appRoutes.upload);
 router.get(
@@ -105,9 +111,22 @@ router.post(
   authMethod.isValidAuthtoken,
   appRoutes.updateColumnPreferences
 );
+router.post(
+  "/getOrCreateListColumnPreferences",
+  authMethod.isValidAuthtoken,
+  appRoutes.getOrCreateListColumnPreferences
+);
+router.post(
+  "/updateListColumnPreferences",
+  authMethod.isValidAuthtoken,
+  appRoutes.updateListColumnPreferences
+);
 router.get("/getLedger", authMethod.isValidAuthtoken, appRoutes.getLeadger);
+router.get("/getPartyDetails", authMethod.isValidAuthtoken, appRoutes.getPartyDetails);
+router.get("/getPartyDirectory", authMethod.isValidAuthtoken, appRoutes.getPartyDirectory);
 router.post("/script", appRoutes.script);
 router.get("/search", authMethod.isValidAuthtoken,appRoutes.search);
+router.get("/sidebar", authMethod.isValidAuthtoken, appRoutes.sidebar);
 
 
 // //just for app Data

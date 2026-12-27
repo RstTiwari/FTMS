@@ -15,8 +15,6 @@ const fetchComments = async (req, res, next) => {
         }
 
         // Check if entity is one of the expected values
-        const validEntities = ["customers", "users", "vendors"];
-
         let result = [];
         let DataBase = checkDbForEntity("comments");
         let select = {
@@ -51,11 +49,12 @@ const fetchComments = async (req, res, next) => {
                 { userId: new mongoose.Types.ObjectId(id) },
                 select
             );
-        } else if (entity === "vendors") {
+        } else if (entity === "vendors" || entity === "invoices" || entity === "cashinvoices" || entity === "proformainvoices" || entity === "quotations") {
             // Fetch document by vendor id
             result = await DataBase.find(
                 {
                     $or: [
+                        { entityId: new mongoose.Types.ObjectId(id) },
                         {
                             "additionalInfo.vendor":
                                 new mongoose.Types.ObjectId(id),

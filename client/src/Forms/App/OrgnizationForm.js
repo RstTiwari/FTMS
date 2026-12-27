@@ -27,6 +27,7 @@ import Taglabel from "components/Comman/Taglabel";
 import TabPane from "antd/es/tabs/TabPane";
 import CoustomButton from "components/Comman/CoustomButton";
 import NotificationHandler from "EventHandler/NotificationHandler";
+import NotesForm from "./NoteForm";
 import TermsAndConditionsForm from "./TermsAndCondition";
 import TechnicalSpecification from "./TechnicalSpecification";
 
@@ -658,8 +659,21 @@ const OrganizationForm = ({ form }) => {
                         </Row>
                     </TabPane>
                     <TabPane tab="Other Details" key={"3"}>
-                    <TermsAndConditionsForm form={form} width={"50vw"} />
-                    <TechnicalSpecification  form={form} width={"50vw"}/>
+                    <NotesForm
+                        form={form}
+                        width={"50vw"}
+                        organizationMode={true}
+                    />
+                    <TermsAndConditionsForm
+                        form={form}
+                        width={"50vw"}
+                        organizationMode={true}
+                    />
+                    <TechnicalSpecification
+                        form={form}
+                        width={"50vw"}
+                        organizationMode={true}
+                    />
                     </TabPane>
                 </Tabs>
             </Col>

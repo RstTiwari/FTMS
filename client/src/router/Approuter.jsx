@@ -14,6 +14,7 @@ import RecordPayment from "pages/Payment/RecordPayment";
 import EmailSendPage from "pages/Email/Email";
 import PdfDetails from "pages/Details/PdfDetails";
 import TestingPdf from "PdfTemplates/TestingPdf";
+import HubPage from "pages/Hub/HubPage";
 
 const Approuter = ({ profile }) => {
     const tenantId = profile?.tenant?.tenantId;
@@ -37,6 +38,10 @@ const Approuter = ({ profile }) => {
                     path="/app/:tenantId/dashboard"
                     exact
                     element={<Dashbord />}
+                />
+                <Route
+                    path="/app/:tenantId/hub/:pageKey"
+                    element={<HubPage />}
                 />
                <Route path="/app/:tenantId/:entity/:pageNo/:pageSize" element={<DetailsLayout />} /> 
                <Route path="/app/:tenantId/:entity/:pageNo/:pageSize/details/:id" element={<Details />} />

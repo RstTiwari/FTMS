@@ -11,6 +11,54 @@ import CustomDialog from "./CustomDialog";
 import { LoadingOutlined } from "@ant-design/icons";
 import { Autocomplete } from "@mui/material";
 
+const emptyAddress = () => ({
+    name: "",
+    street1: "",
+    street2: "",
+    city: "",
+    state: "",
+    pincode: "",
+    country: "",
+});
+
+const normalizeAddress = (address) => ({
+    ...emptyAddress(),
+    ...(address || {}),
+    pincode: address?.pincode ?? "",
+});
+
+const formatPartyAddress = (party) => {
+    const billing = party?.billingAddress || {};
+    const billingParts = [
+        billing.street1,
+        billing.street2,
+        billing.city,
+        billing.state,
+        billing.pincode,
+    ].filter(Boolean);
+    if (billingParts.length) return billingParts.join(", ");
+    if (party?.address) return party.address;
+    const shipping = party?.shippingAddress || {};
+    const shippingParts = [
+        shipping.street1,
+        shipping.street2,
+        shipping.city,
+        shipping.state,
+        shipping.pincode,
+    ].filter(Boolean);
+    return shippingParts.join(", ") || undefined;
+};
+
+const filterPartyOptions = (list, text) => {
+    const query = String(text || "").trim().toLowerCase();
+    if (!query) return list;
+    return list.filter((item) =>
+        String(item?.label || "")
+            .toLowerCase()
+            .includes(query)
+    );
+};
+
 const CustomCustomerSelect = ({
     entity,
     fieldName,
@@ -31,6 +79,7 @@ const CustomCustomerSelect = ({
     const { appApiCall } = useAuth();
     const [value, setValue] = useState("");
     const [options, setOptions] = useState([]);
+    const [allOptions, setAllOptions] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
     const [id, setId] = useState("");
     const [address, setAddress] = useState(null);
@@ -38,6 +87,8 @@ const CustomCustomerSelect = ({
     const [dataFetched, setDataFetched] = useState(false);
 
     const [dropdownVisible, setDropdownVisible] = useState(false);
+    const [selectedParty, setSelectedParty] = useState(null);
+    const [prefillName, setPrefillName] = useState("");
 
     useEffect(() => {
         if (open) {
@@ -46,7 +97,7 @@ const CustomCustomerSelect = ({
     }, [open]);
 
     const handelClick = useCallback(async () => {
-        if (!dataFetched) {
+        if (!dataFetched || !allOptions.length) {
             setIsLoading(true);
             let response = await appApiCall(
                 "post",
@@ -56,71 +107,117 @@ const CustomCustomerSelect = ({
             );
             setIsLoading(false);
             if (response.success) {
-                setOptions(response?.result);
+                const result = response?.result || [];
+                setAllOptions(result);
+                setOptions(filterPartyOptions(result, searchText));
                 setDataFetched(true);
             } else {
                 setOptions([]);
                 NotificationHandler.error(response.message);
             }
+        } else {
+            setOptions(filterPartyOptions(allOptions, searchText));
         }
-    }, [appApiCall, dataFetched, entity, fieldName]);
+    }, [allOptions, appApiCall, dataFetched, entity, fieldName, searchText]);
 
     const debouncedFetch = useCallback(
         debounce(async (char) => {
-            setIsLoading(true);
             try {
-                setIsLoading(true);
                 let response = await appApiCall(
                     "post",
                     "fetchCustomModalData",
                     {},
                     { entity, fieldName, char }
                 );
-                setIsLoading(false);
                 if (response.success) {
-                    setOptions(response?.result);
+                    const fetched = response?.result || [];
+                    setAllOptions((current) => {
+                        const merged = [...current];
+                        fetched.forEach((item) => {
+                            if (!merged.some((option) => option.value === item.value)) {
+                                merged.push(item);
+                            }
+                        });
+                        setOptions(filterPartyOptions(merged, char));
+                        return merged;
+                    });
                 }
             } catch (error) {
-                console.error("Error fetching products", error);
-            } finally {
-                setIsLoading(false);
+                console.error("Error fetching parties", error);
             }
         }, 500),
-        [] // will persist across renders
+        [appApiCall, entity, fieldName]
     );
 
-    const handleChange = (value, label) => {
-        console.log(subEntity,"==",addressFor)
-        let address = undefined;
-        if (label.item && label.item.billingAddress) {
-            let { city, state, pincode } = label.item.billingAddress;
-            address = `${city},${state},${pincode}`;
-        }
-        setSelectedValue(label.label);
+    const resolveOption = (value, option) => {
+        if (option?.item) return option;
+        if (option?.data?.item) return option.data;
+        return (
+            [...options, ...allOptions].find(
+                (item) =>
+                    item.value === value ||
+                    String(item.label || "").toLowerCase() ===
+                        String(value || "").toLowerCase()
+            ) || null
+        );
+    };
+
+    const handleChange = (value, option) => {
+        const selected = resolveOption(value, option);
+        if (!selected?.item) return;
+        const address = formatPartyAddress(selected.item);
+        const partyId = selected.value || selected.item._id || value;
+        setSelectedValue(selected.label || selected.item?.name || "");
+        setSelectedParty(selected.item);
+        setSearchText("");
+        setOptions(allOptions);
         form.setFieldsValue({
-            customer: value,
+            customer: partyId,
             temCustomerName: null, // only for quotation
             address: address,
-        });       
-        return updateInForm(value,label)
+            billingAddress: normalizeAddress(selected.item.billingAddress),
+            shippingAddress: normalizeAddress(
+                selected.item.shippingAddress || selected.item.billingAddress
+            ),
+        });
+        return updateInForm?.(partyId, selected);
     };
 
     const handleSearch = (v) => {
+        const matched = allOptions.find(
+            (item) =>
+                item.value === v ||
+                String(item.label || "") === String(v || "")
+        );
         setSelectedValue(v);
+        if (matched) {
+            return;
+        }
         setSearchText(v);
+        setOptions(filterPartyOptions(allOptions, v));
+        setSelectedParty(null);
         form.setFieldsValue({
             customer: null,
             temCustomerName: v,
             address: null,
         });
-       
+        updateInForm?.(null);
     };
     const openModal = () => {
+        setPrefillName(selectedParty ? "" : selectedValue || searchText || "");
+        setDropdownVisible(false);
         setOpen(true);
     };
 
+    const typedName = String(selectedValue || searchText || "").trim();
+    const hasExactParty = allOptions.some(
+        (option) =>
+            String(option?.label || "").toLowerCase() === typedName.toLowerCase()
+    );
+
     const handleModalClose = (result) => {
         setSelectedValue(result?.name);
+        setSelectedParty(result || null);
 
         const key = [
             "invoices",
@@ -130,16 +227,35 @@ const CustomCustomerSelect = ({
         ].includes(entity)
             ? "customer"
             : "vendor";
-        let address = undefined;
-        if (result && result.billingAddress) {
-            let { city, state, pincode } = result.billingAddress;
-            address = `${city}.${state},${pincode}`;
+        const address = formatPartyAddress(result);
+        if (result?._id) {
+            const nextOption = {
+                label: result.name,
+                value: result._id,
+                item: result,
+            };
+            setAllOptions((current) => {
+                const withoutCurrent = current.filter(
+                    (option) => option.value !== result._id
+                );
+                return [nextOption, ...withoutCurrent];
+            });
+            setOptions((current) => {
+                const withoutCurrent = current.filter(
+                    (option) => option.value !== result._id
+                );
+                return [nextOption, ...withoutCurrent];
+            });
         }
 
         form.setFieldsValue({
             [key]: result._id,
             temCustomerName: null,
             address: address,
+            billingAddress: normalizeAddress(result.billingAddress),
+            shippingAddress: normalizeAddress(
+                result.shippingAddress || result.billingAddress
+            ),
         });
 
         setOpen(false);
@@ -149,13 +265,24 @@ const CustomCustomerSelect = ({
         if (preFillValue) {
             setSelectedValue(preFillValue);
             setAddress({ shippingAddress: preFillAddress, billingAddress: "" });
+            const current = form?.getFieldValue?.(
+                ["invoices", "quotations", "challans", "customers"].includes(entity)
+                    ? "customer"
+                    : "vendor"
+            );
+            if (current && typeof current === "object") {
+                setSelectedParty(current);
+            }
         }
     }, [preFillValue]);
 
     useEffect(() => {
-        if (searchText) {
-            debouncedFetch(searchText);
+        if (!searchText) {
+            setOptions(allOptions);
+            return;
         }
+        setOptions(filterPartyOptions(allOptions, searchText));
+        debouncedFetch(searchText);
     }, [searchText]);
 
     return (
@@ -166,38 +293,44 @@ const CustomCustomerSelect = ({
                 disabled={disabled}
                 onClick={handelClick}
                 onSelect={handleChange}
-                onChange={handleSearch}
+                onSearch={handleSearch}
                 showSearch
-                style={{ width: width }}
+                placeholder="Party"
+                style={{ width: "100%" }}
                 getPopupContainer={(trigger) => document.body}
-                dropdownStyle={{ position: "fixed", zIndex: 1000 }}
+                dropdownStyle={{ position: "fixed", zIndex: 1000001 }}
                 filterOption={(input, option) =>
-                    (option?.label ?? "")
+                    String(option?.label ?? "")
                         .toLowerCase()
-                        .includes(input.toLowerCase())
+                        .includes(String(input || "").toLowerCase())
                 }
+                optionRender={(option) => (
+                    <div className="vyapar-party-option">
+                        <span>{option.data?.label || option.label}</span>
+                        <span>{option.data?.item?.advanceAmount || 0}</span>
+                    </div>
+                )}
                 dropdownRender={(menu) => (
                     <>
+                        <button
+                            type="button"
+                            className="vyapar-party-add"
+                            onMouseDown={(event) => event.preventDefault()}
+                            onClick={openModal}
+                        >
+                            {typedName && !hasExactParty
+                                ? `+ Add Party "${typedName}"`
+                                : "+ Add Party"}
+                        </button>
                         {!isLoading ? (
-                            <>
-                                <div
-                                    style={{
-                                        maxHeight: "200px",
-                                        overflow: "auto",
-                                    }}
-                                >
-                                    {menu}
-                                </div>
-                                .
-                                <Divider style={{ margin: "8px 0" }} />
-                                <Space style={{ padding: "0 8px 4px" }}>
-                                    <CoustomButton
-                                        text={"ADD NEW"}
-                                        details={true}
-                                        onClick={openModal}
-                                    />
-                                </Space>
-                            </>
+                            <div
+                                style={{
+                                    maxHeight: "220px",
+                                    overflow: "auto",
+                                }}
+                            >
+                                {menu}
+                            </div>
                         ) : (
                             <div
                                 style={{ textAlign: "center", padding: "20px" }}
@@ -211,6 +344,24 @@ const CustomCustomerSelect = ({
                     setDropdownVisible(open);
                 }}
             />
+            <button
+                type="button"
+                className="vyapar-party-add vyapar-party-add--inline"
+                onClick={openModal}
+            >
+                {typedName && !selectedParty && !hasExactParty
+                    ? `+ Add Party "${typedName}"`
+                    : "+ Add Party"}
+            </button>
+            {selectedParty && (
+                <div className="vyapar-party-static">
+                    <strong>{selectedParty.name}</strong>
+                    {selectedParty.phone ? <span>{selectedParty.phone}</span> : null}
+                </div>
+            )}
+            <div className="vyapar-party-balance">
+                Party Balance: <b>{selectedParty?.advanceAmount || 0}</b>
+            </div>
 
             <CustomDialog
                 entity={entity}
@@ -226,6 +377,7 @@ const CustomCustomerSelect = ({
                         isModal={true}
                         passToModal={handleModalClose}
                         form={form}
+                        prefillName={prefillName}
                     />
                 }
             />

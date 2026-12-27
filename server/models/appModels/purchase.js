@@ -5,7 +5,7 @@ import { commentSaveHandler } from "../../Helper/CommentHelper.js";
 const purchaseOrderSchema = new mongoose.Schema({
     vendor: {
         type: mongoose.Schema.ObjectId,
-        ref: "vendors",
+        ref: "customer",
         autopopulate: true,
         required: true,
     },
@@ -74,6 +74,10 @@ const purchaseOrderSchema = new mongoose.Schema({
             },
             qty: {
                 type: Number,
+            },
+            unit: {
+                type: String,
+                default: "NONE",
             },
             taxAmount: {
                 type: Number,

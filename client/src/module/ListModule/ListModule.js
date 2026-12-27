@@ -29,9 +29,11 @@ const ListModule = (entity) => {
             data = leadtData;
             break;
         case "invoices":
+        case "salereturns":
             data = invoiceData;
             break;
         case "cashinvoices":
+        case "proformainvoices":
             data = CashInvoiceData;
             break;
 
@@ -39,6 +41,7 @@ const ListModule = (entity) => {
             data = challanData;
             break;
         case "purchases":
+        case "purchaseorders":
             data = purchaseData;
             break;
         case "vendors":

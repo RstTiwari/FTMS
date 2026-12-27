@@ -1,7 +1,6 @@
-import tenantDataDb from "../../models/coreModels/tenantData.js";
 import Joi from "joi";
 import Jwt from "jsonwebtoken";
-import tenSpecificData from "../../data/tenantData.js";
+import { resolveUserSidebar } from "../../Helper/resolveSidebar.js";
 
 const verify = async (req, res, next, userDb, userPasswordDb, tenantDb) => {
     try {
@@ -86,8 +85,7 @@ const verify = async (req, res, next, userDb, userPasswordDb, tenantDb) => {
 
         const tenantData = await tenantDb.findOne({ _id: tenantId });
 
-        // Destructure another tenant Specify data in future if needed
-        const sidebar = tenSpecificData.sidebar;
+        const sidebar = await resolveUserSidebar(user);
 
         res.status(200).json({
             success: 1,

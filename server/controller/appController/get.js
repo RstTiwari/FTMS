@@ -1,4 +1,5 @@
 import checkDbForEntity from "../../Helper/databaseSelector.js";
+import { hydrateVendorField } from "../../Helper/hydrateVendor.js";
 const get = async (req, res, next) => {
     try {
         let { entity, id } = req.query;
@@ -19,15 +20,11 @@ const get = async (req, res, next) => {
 
         let data = await dataBase
             .findOne(filter)
+            .setOptions({ autopopulate: false })
             .populate([
                 {
                     path: "customer",
                     select: "name billingAddress shippingAddress phone",
-                    options: { strictPopulate: false },
-                },
-                {
-                    path: "vendor",
-                    select: "name",
                     options: { strictPopulate: false },
                 },
                 {
@@ -69,6 +66,7 @@ const get = async (req, res, next) => {
         if (!data) {
             throw new Error("No Data Found");
         }
+        await hydrateVendorField(data);
 
         res.status(200).json({
             success: 1,

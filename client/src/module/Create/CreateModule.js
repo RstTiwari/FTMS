@@ -18,33 +18,49 @@ import WorkOrderForm from "Forms/App/WorkOder";
 import SubUserForm from "Forms/App/UserForm";
 import CashInvoice from "Forms/App/CashInvoice";
 
-const CoustomFormItem = ({ entity, form, isModal, isUpdate ,tenantDefaults}) => {
+const CoustomFormItem = ({ entity, form, isModal, isUpdate ,tenantDefaults, prefillName}) => {
   // const { entity: entityFromRouter } = useParams();
   let componentToRender = <NotFound />;
   // const entity = entityOfForm || entityFromRouter;
 
   switch (entity) {
     case "customers":
-      componentToRender = <CoustomerItem form={form} isModal={isModal} />;
+      componentToRender = <CoustomerItem form={form} isModal={isModal} prefillName={prefillName} />;
       break;
     case "quotations":
       componentToRender = <QuotesFormItems form={form}  entity={entity} tenantDefaults ={tenantDefaults}/>;
       break;
     case "invoices":
-      componentToRender = <InvoicesFormItems form={form} entity={entity} />;
+      componentToRender = (
+        <InvoicesFormItems
+          form={form}
+          entity={entity}
+          tenantDefaults={tenantDefaults}
+        />
+      );
       break;
     case "cashinvoices":
-      componentToRender = <CashInvoice form={form} entity={entity} />;
+    case "proformainvoices":
+      componentToRender = (
+        <CashInvoice form={form} entity={entity} tenantDefaults={tenantDefaults} />
+      );
       break;
     case "leads":
       componentToRender = <LeadFormItem form={form}  entity={entity}/>;
       break;
     case "challans":
-      componentToRender = <ChallanFormItem form={form} entity={entity} />;
+      componentToRender = (
+        <ChallanFormItem form={form} entity={entity} tenantDefaults={tenantDefaults} />
+      );
       break;
     case "purchases":
       componentToRender = (
-        <PurchaseFormItem form={form} isCreate={true} entity={entity} />
+        <PurchaseFormItem
+          form={form}
+          isCreate={true}
+          entity={entity}
+          tenantDefaults={tenantDefaults}
+        />
       );
       break;
     case "vendors":
@@ -82,7 +98,9 @@ const CoustomFormItem = ({ entity, form, isModal, isUpdate ,tenantDefaults}) => 
       componentToRender = <OrganizationForm form={form} entity={entity} />;
       break;
     case "workorders":
-      componentToRender = <WorkOrderForm form={form} entity={entity} />;
+      componentToRender = (
+        <WorkOrderForm form={form} entity={entity} tenantDefaults={tenantDefaults} />
+      );
       break;
     case "user":
       componentToRender = <SubUserForm form={form} entity={entity} />;

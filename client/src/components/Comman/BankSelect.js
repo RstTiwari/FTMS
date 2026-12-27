@@ -42,8 +42,8 @@ const BankSelect = ({
 
             const bankOptions =
                 tenant?.bankDetails?.map((bank) => ({
-                    label: bank.bankName,
-                    value: bank.bankName,
+                    label: bank.displayName || bank.bankName,
+                    value: bank.displayName || bank.bankName,
                 })) || [];
             bankOptions.push({ label: "CASH", value: "CASH" })
 

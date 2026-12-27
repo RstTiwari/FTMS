@@ -43,21 +43,35 @@ const AddressComponent = ({ id, entity, form, showShipping }) => {
                 const formBilling = form?.getFieldValue("billingAddress");
                 const formShipping = form?.getFieldValue("shippingAddress");
 
+                const normalizeAddress = (address) => ({
+                    name: "",
+                    street1: "",
+                    street2: "",
+                    city: "",
+                    state: "",
+                    pincode: "",
+                    country: "",
+                    ...(address || {}),
+                    pincode: address?.pincode ?? "",
+                });
+
                 const finalBilling = forceReset
-                    ? customerData.billingAddress || {}
+                    ? normalizeAddress(customerData.billingAddress)
                     : (formBilling && Object.keys(formBilling).length
-                        ? formBilling
-                        : customerData.billingAddress || {});
+                        ? normalizeAddress(formBilling)
+                        : normalizeAddress(customerData.billingAddress));
 
                 const finalShipping = forceReset
-                    ? (customerData.shippingAddress ||
-                       customerData.billingAddress ||
-                       {})
+                    ? normalizeAddress(
+                          customerData.shippingAddress ||
+                          customerData.billingAddress
+                      )
                     : (formShipping && Object.keys(formShipping).length
-                        ? formShipping
-                        : customerData.shippingAddress ||
-                          customerData.billingAddress ||
-                          {});
+                        ? normalizeAddress(formShipping)
+                        : normalizeAddress(
+                              customerData.shippingAddress ||
+                              customerData.billingAddress
+                          ));
 
                 form?.setFieldsValue({
                     billingAddress: finalBilling,
@@ -73,22 +87,37 @@ const AddressComponent = ({ id, entity, form, showShipping }) => {
     // 🔥 Detect customer change
     useEffect(() => {
         if (id) {
-            const isCustomerChanged =
-                prevCustomerId && prevCustomerId !== id;
+            const isCustomerChanged = prevCustomerId !== id;
 
             setPrevCustomerId(id);
             setOpen(false);
             setEditType(null);
             localForm.resetFields();
 
-            if (isCustomerChanged) {
+            if (isCustomerChanged && prevCustomerId) {
                 form?.setFieldsValue({
-                    billingAddress: {},
-                    shippingAddress: {},
+                    billingAddress: {
+                        name: "",
+                        street1: "",
+                        street2: "",
+                        city: "",
+                        state: "",
+                        pincode: "",
+                        country: "",
+                    },
+                    shippingAddress: {
+                        name: "",
+                        street1: "",
+                        street2: "",
+                        city: "",
+                        state: "",
+                        pincode: "",
+                        country: "",
+                    },
                 });
             }
 
-            fetchData(isCustomerChanged);
+            fetchData(Boolean(prevCustomerId) && isCustomerChanged);
         }
     }, [id]);
 
@@ -212,7 +241,7 @@ const AddressComponent = ({ id, entity, form, showShipping }) => {
         }
 
         return (
-            <Col span={6}>
+            <Col xs={24} md={12}>
                 <Card
                     title={title}
                     extra={
@@ -257,7 +286,7 @@ const AddressComponent = ({ id, entity, form, showShipping }) => {
 
     return (
         <div>
-            {data && (
+            {id && data && (
                 <Row gutter={24} style={{ marginBottom: 16 }}>
                     {!showShipping && renderAddressBlock("billing")}
                     {renderAddressBlock("shipping")}

@@ -7,7 +7,7 @@ import AddressComponent from "components/Comman/AddressComponent";
 
 const { Title } = Typography;
 
-const CashInvoice = ({ form, entity }) => {
+const CashInvoice = ({ form, entity, tenantDefaults }) => {
     const [customerSelected, setCustomerSelected] = useState(false);
     const [disabled, setDisabled] = useState(false);
     const [sameAsBilling, setSameAsBilling] = useState(false);
@@ -116,7 +116,7 @@ const CashInvoice = ({ form, entity }) => {
         <div>
             {/* CUSTOMER SELECTION */}
             <FormItemCol
-                label="Select Customer"
+                label="Party"
                 name="customer"
                 labelAlign="left"
                 labelCol={{ span: 8 }}
@@ -133,11 +133,17 @@ const CashInvoice = ({ form, entity }) => {
             <FormItemCol name={"billingAddress"} hidden />
             <FormItemCol name={"shippingAddress"} hidden />
             {customerSelected && (
-                <>
-                    <AddressComponent id={form.getFieldValue("customer")} entity={"customers"} form={form}
-                        key={customerSelected?.id || customerSelected?.name} />
-
-                </>
+                <div className="party-address-wrap">
+                    <AddressComponent
+                        id={
+                            typeof form.getFieldValue("customer") === "object"
+                                ? form.getFieldValue("customer")?._id
+                                : form.getFieldValue("customer")
+                        }
+                        entity={"customers"}
+                        form={form}
+                    />
+                </div>
             )}
 
             {/* INVOICE INFO */}
@@ -269,7 +275,10 @@ const CashInvoice = ({ form, entity }) => {
 
 
             <CustomFormTableList form={form} />
-            <PaymentLayoutComponent form={form} />
+            <PaymentLayoutComponent
+                form={form}
+                tenantDefaults={tenantDefaults}
+            />
         </div>
     );
 };

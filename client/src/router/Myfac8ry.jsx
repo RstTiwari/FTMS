@@ -1,25 +1,27 @@
-import { lazy, Suspense } from "react";
-import PageLoader from "pages/PageLoader";
-import { useAuth } from "../state/AuthProvider";
+import { useMemo } from "react";
 import { useCookies } from "react-cookie";
+import { useLocation } from "react-router-dom";
 import Approuter from "./Approuter";
 import AuthRouter from "./AuthRouter";
 import { App } from "antd";
 
+const Myfac8ry = () => {
+    const [cookies] = useCookies(["token"]);
+    const location = useLocation();
+    const profile = useMemo(() => {
+        const savedProfile = localStorage.getItem("profile");
+        return savedProfile ? JSON.parse(savedProfile) : null;
+    }, [location]);
 
-const  Myfac8ry = ()=> {
-    const [cookies,setCookie] = useCookies(["token"])
-    const profile =  cookies["profile"]
-    return(
+    return (
         <App>
-
-        {
-            cookies["token"]  && profile ? (<Approuter  profile = {profile}/>):(<AuthRouter/>)
-        }
+            {cookies.token && profile ? (
+                <Approuter profile={profile} />
+            ) : (
+                <AuthRouter />
+            )}
         </App>
-    )
-
-    
+    );
 }
 
-export default Myfac8ry
+export default Myfac8ry;

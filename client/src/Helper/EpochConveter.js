@@ -150,6 +150,7 @@ export function getPeriodRange(period) {
             break;
 
         case "this_year":
+        case "current_year":
             startOfPeriod = new Date(now.getFullYear(), 0, 1);
             endOfPeriod = new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999);
             break;
@@ -167,8 +168,16 @@ export function getPeriodRange(period) {
             );
             break;
 
-        default:
-            throw new Error("Invalid period specified");
+        default: {
+            const fyMatch = String(period || "").match(/^fy[_-]?(\d{4})$/i);
+            if (!fyMatch) {
+                throw new Error("Invalid period specified");
+            }
+            const startYear = Number(fyMatch[1]);
+            startOfPeriod = new Date(startYear, 3, 1);
+            endOfPeriod = new Date(startYear + 1, 2, 31, 23, 59, 59, 999);
+            break;
+        }
     }
 
     return {

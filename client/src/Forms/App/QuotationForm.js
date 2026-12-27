@@ -1,9 +1,18 @@
 import React, { useState, useRef, useEffect } from "react";
+import { useParams } from "react-router-dom";
 import FormItemCol from "components/Comman/FormItemCol";
 import CustomFormTableList from "./CustomFormTableList";
 import PaymentLayoutComponent from "./PaymentLayoutComponent";
+import { getFormLayoutSettings } from "Helper/formLayoutConfig";
+import AddressComponent from "components/Comman/AddressComponent";
 
-const QuotationForm = ({ form,entity,tenantDefaults }) => {
+const QuotationForm = ({ form, entity, tenantDefaults }) => {
+    const [customerSelected, setCustomerSelected] = useState(false);
+
+    useEffect(() => {
+        const customer = form.getFieldValue("customer");
+        if (customer) setCustomerSelected(customer);
+    }, [form]);
     const handleItemsUpdate = (value, filedName, rowName) => {
         const items = form.getFieldValue("items");
         let temObj = items[rowName];
@@ -33,6 +42,8 @@ const QuotationForm = ({ form,entity,tenantDefaults }) => {
             form.setFieldsValue({ validityCondition: value });
         } else if (filedName === "customer") {
             form.setFieldsValue({ customer: value });
+            setCustomerSelected(value);
+            return;
         } else if (filedName === "no") {
             form.setFieldsValue({ no: value });
         } else if (filedName === "sub") {
@@ -89,11 +100,22 @@ const QuotationForm = ({ form,entity,tenantDefaults }) => {
         });
     };
     const [hideAddress,setHideAddress] = useState(false)
+    const { tenantId } = useParams();
+
+    useEffect(() => {
+        const settings = {
+            ...getFormLayoutSettings(tenantId),
+            ...(tenantDefaults?.formSettings || {}),
+        };
+        if (!form.getFieldValue("sub") && settings.quotationSub) {
+            form.setFieldsValue({ sub: settings.quotationSub });
+        }
+    }, [form, tenantDefaults, tenantId]);
 
     return (
         <div>
             <FormItemCol
-                label={"Select Customer"}
+                label={"Party"}
                 name={"customer"}
                 labelAlign="left"
                 labelCol={{ span: 8 }}
@@ -108,6 +130,21 @@ const QuotationForm = ({ form,entity,tenantDefaults }) => {
                 form={form}
                 preFillValue={form.getFieldValue("customer")?.name || form.getFieldValue("temCustomerName")}
             />
+            <FormItemCol name={"billingAddress"} hidden />
+            <FormItemCol name={"shippingAddress"} hidden />
+            {customerSelected && (
+                <div className="party-address-wrap">
+                    <AddressComponent
+                        id={
+                            typeof form.getFieldValue("customer") === "object"
+                                ? form.getFieldValue("customer")?._id
+                                : form.getFieldValue("customer")
+                        }
+                        entity={"customers"}
+                        form={form}
+                    />
+                </div>
+            )}
               <FormItemCol
                 name={"temCustomerName"}
                 labelAlign="left"

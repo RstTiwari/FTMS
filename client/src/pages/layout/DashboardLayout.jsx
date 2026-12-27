@@ -1,43 +1,46 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { Layout } from "antd";
 import { useMediaQuery } from "@mui/material";
 import Sidebar from "../../components/Sidebar";
 import Navbar from "../../components/Navbar";
 import { Outlet } from "react-router-dom";
 
-const { Header, Content } = Layout;
+const { Content } = Layout;
 
 const CustomLayout = ({ profile }) => {
-    const isLaptop = useMediaQuery("(min-width: 600px)");
-    const [isSideBarClosed, setIsSidebarClosed] = useState(false); // State to manage sidebar open/close
-    const contentWidth = window.innerWidth - (isSideBarClosed ? 80 : 200);
-    const contentMarginLeft = isSideBarClosed ? 80 : 200;
+    const isMobile = useMediaQuery("(max-width: 900px)");
+    const [isSideBarClosed, setIsSidebarClosed] = useState(false);
+    const [mobileOpen, setMobileOpen] = useState(false);
+    const sidebarWidth = isMobile ? 0 : isSideBarClosed ? 72 : 240;
 
     useEffect(() => {
-    }, [profile]);
+        if (!isMobile) setMobileOpen(false);
+    }, [isMobile]);
 
     return (
         <Layout style={{ minHeight: "100vh", backgroundColor: "#ffffff" }}>
-            {/* Sidebar */}
             <Sidebar
-                drawerWidth="200px"
-                isSideBarClosed={isSideBarClosed} 
+                isSideBarClosed={isSideBarClosed}
                 setIsSidebarClosed={setIsSidebarClosed}
-                isLaptop={isLaptop}
-                sidebar={profile?.tenant?.sidebar}
                 tenantId={profile?.tenant?.tenantId}
+                profile={profile}
+                isMobile={isMobile}
+                mobileOpen={mobileOpen}
+                setMobileOpen={setMobileOpen}
             />
 
-            {/* Main content area */}
             <div
+                className="vyapar-main"
                 style={{
-                    marginLeft: `${contentMarginLeft}px`,
-                    width: `${contentWidth}px`,
+                    marginLeft: `${sidebarWidth}px`,
+                    width: `calc(100% - ${sidebarWidth}px)`,
                 }}
             >
                 <Navbar
-                    width={contentWidth}
-                    margin={contentMarginLeft}
+                    width={`calc(100% - ${sidebarWidth}px)`}
+                    profile={profile}
+                    isMobile={isMobile}
+                    onMenuClick={() => setMobileOpen(true)}
                 />
                 <Content
                     style={{
@@ -46,14 +49,8 @@ const CustomLayout = ({ profile }) => {
                         backgroundColor: "#ffffff",
                     }}
                 >
-                    <div
-                        className="site-layout-background"
-                        style={{
-                            minHeight: 360,
-                            width: contentWidth,
-                        }}
-                    >
-                        <Outlet />
+                    <div className="site-layout-background" style={{ minHeight: 360 }}>
+                        <Outlet context={{ profile }} />
                     </div>
                 </Content>
             </div>

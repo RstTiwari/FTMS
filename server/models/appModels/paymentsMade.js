@@ -6,7 +6,7 @@ const paymentsSchema = new mongoose.Schema(
     {
         vendor: {
             type: mongoose.Schema.ObjectId,
-            ref: "vendors",
+            ref: "customer",
             required: true,
             autopopulate: true,
         },

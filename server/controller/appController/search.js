@@ -1,4 +1,5 @@
 import checkDbForEntity from "../../Helper/databaseSelector.js";
+import vendorDb from "../../models/appModels/vendor.js";
 import { getFinancialYearRange } from "../../Helper/timehelper.js";
 
 const escapeRegex = (text) =>
@@ -12,6 +13,11 @@ const ENTITY_SEARCH_CONFIG = {
         customerRef: true,
     },
     cashinvoices: {
+        numberFields: ["no"],
+        stringFields: ["status", "type", "bank"],
+        customerRef: true,
+    },
+    proformainvoices: {
         numberFields: ["no"],
         stringFields: ["status", "type", "bank"],
         customerRef: true,
@@ -129,8 +135,9 @@ const buildSearchOrConditions = async (entity, tenantId, searchText) => {
     }
 
     if (config.vendorRef) {
-        const Vendor = checkDbForEntity("vendors");
-        const vendorIds = await Vendor.distinct("_id", {
+        const Vendor = checkDbForEntity("customers");
+        const LegacyVendor = vendorDb;
+        const vendorQuery = {
             tenantId,
             $or: [
                 { name: regex },
@@ -138,7 +145,15 @@ const buildSearchOrConditions = async (entity, tenantId, searchText) => {
                 { email: regex },
                 { gstNo: regex },
             ],
-        });
+        };
+        const [partyVendorIds, legacyVendorIds] = await Promise.all([
+            Vendor.distinct("_id", {
+                ...vendorQuery,
+                type: { $in: ["VENDOR", "BOTH"] },
+            }),
+            LegacyVendor.distinct("_id", vendorQuery),
+        ]);
+        const vendorIds = [...partyVendorIds, ...legacyVendorIds];
         if (vendorIds.length) {
             or.push({ vendor: { $in: vendorIds } });
         }
@@ -203,12 +218,12 @@ const search = async (req, res) => {
             .populate([
                 {
                     path: "customer",
-                    select: "name phone email",
+                    select: "name phone email contactPerson gstNo panNo billingAddress shippingAddress",
                     options: { strictPopulate: false },
                 },
                 {
                     path: "vendor",
-                    select: "name phone email",
+                    select: "name phone email contactPerson gstNo panNo billingAddress shippingAddress",
                     options: { strictPopulate: false },
                 },
             ])

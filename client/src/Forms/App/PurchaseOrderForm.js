@@ -30,7 +30,14 @@ import PaymentLayoutComponent from "./PaymentLayoutComponent";
 import AddressComponent from "components/Comman/AddressComponent";
 import DeliveryAddressForm from "components/Comman/DeliveryAdress";
 
-const PurchaseOrder = ({ form, value, disabled, isUpdate,entity }) => {
+const PurchaseOrder = ({
+  form,
+  value,
+  disabled,
+  isUpdate,
+  entity,
+  tenantDefaults,
+}) => {
 
   const { tenantId, id } = useParams();
  
@@ -134,7 +141,7 @@ useEffect(() => {
   return (
       <div>
           <FormItemCol
-              label={"Select Vendor"}
+              label={"Party"}
               name={"vendor"}
               labelAlign="left"
               labelCol={{ span: 8 }}
@@ -258,6 +265,7 @@ useEffect(() => {
               form={form}
               widthOfNotes="35vw"
               widthOfTerm="35vw"
+              tenantDefaults={tenantDefaults}
           />
       </div>
   );

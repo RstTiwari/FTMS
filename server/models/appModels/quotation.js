@@ -94,6 +94,10 @@ const quotationSchema = new mongoose.Schema(
                 qty: {
                     type: Number,
                 },
+                unit: {
+                    type: String,
+                    default: "NONE",
+                },
                 taxAmount: {
                     type: Number,
                 },
@@ -133,7 +137,7 @@ quotationSchema.index(
     { tenantId: 1, no: 1, prefix: 1, suffix: 1 },
     { unique: true }
 );
-
+ 
 // Apply the autopopulate plugin to the schema
 quotationSchema.plugin(mongooseAutoPopulate);
 

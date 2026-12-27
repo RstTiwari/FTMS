@@ -1,73 +1,75 @@
-// CustomTable.js
-
 import React, { useEffect, useState } from "react";
-import { Space, Table,Input } from "antd";
+import { Table } from "antd";
 import { useParams } from "react-router-dom";
-const { Search } = Input;
 
 const CustomTable = ({
     columns,
     dataSource,
     isLoading,
-    onRowClick,
     onTableChange,
     rowClassName,
     totalCount,
     pagination = true,
-    rowSelection
+    rowSelection,
+    onRow,
 }) => {
-    let { pageSize, pageNo, entity } = useParams();
-    const [total, setTotal] = useState(totalCount || 0);
+    const { pageSize, pageNo } = useParams();
     const [tableParams, setTableParams] = useState({
         pagination: {
             current: Number(pageNo) || 1,
             pageSize: Number(pageSize) || 10,
-            total: total,
-            showSizeChanger: true, // Add this line to enable pageSize dropdown
-            pageSizeOptions: [10, 20, 50, 100], // Optional: Customize the page size options
+            total: totalCount || 0,
+            showSizeChanger: true,
+            pageSizeOptions: [10, 20, 50, 100],
+            showTotal: (total, range) => `${range[0]}-${range[1]} of ${total}`,
         },
     });
 
-    const handleTableChange = (pagination) => {
+    const handleTableChange = (nextPagination) => {
         setTableParams({
-            ...tableParams,
             pagination: {
                 ...tableParams.pagination,
-                current: pagination.current,
-                pageSize: pagination.pageSize,
+                current: nextPagination.current,
+                pageSize: nextPagination.pageSize,
             },
         });
-        onTableChange(pagination); 
+        onTableChange(nextPagination);
     };
-  
+
     useEffect(() => {
-        setTableParams((prevParams) => ({
-            ...prevParams,
-            pageSize:pageSize,
+        setTableParams((prev) => ({
+            ...prev,
             pagination: {
-                pageSize:pageSize,
-                total: totalCount,
-                showSizeChanger:true
+                ...prev.pagination,
+                current: Number(pageNo) || 1,
+                pageSize: Number(pageSize) || 10,
+                total: totalCount || 0,
+                showSizeChanger: true,
+                showTotal: (total, range) => `${range[0]}-${range[1]} of ${total}`,
             },
         }));
-    }, [totalCount,pageNo,pageSize]);
+    }, [totalCount, pageNo, pageSize]);
 
     return (
-        <div>
-       
+        <div className="erp-list-table">
             <Table
-                rowKey={"_id"}
+                rowKey="_id"
                 columns={columns}
-                dataSource={dataSource}
-                rowSelection={rowSelection}
-                size="small"
+                dataSource={dataSource || []}
+                rowSelection={
+                    rowSelection
+                        ? { ...rowSelection, fixed: false }
+                        : undefined
+                }
+                size="middle"
                 loading={isLoading}
                 rowClassName={rowClassName}
+                onRow={onRow}
                 pagination={pagination ? tableParams.pagination : false}
                 onChange={handleTableChange}
-                // onRow={(record) => ({
-                //     onClick: () => onRowClick(record),
-                // })}
+                scroll={{ x: "max-content" }}
+                tableLayout="auto"
+                locale={{ emptyText: "No records found" }}
             />
         </div>
     );

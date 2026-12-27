@@ -58,7 +58,7 @@ const useFormActions = (entity, isUpdate, id,closeModal,form) => {
      * @param {Function} passToModal - Callback to pass the response to the modal.
      * @param {boolean} isAdmin - Determines which API call to use.
      */
-    const handleCreate = async (values, isModal, passToModal, isAdmin) => {
+    const handleCreate = async (values, isModal, passToModal, isAdmin, keepOpen) => {
         setIsLoading(true);
 
         // Determine the appropriate route based on the entity type
@@ -82,6 +82,11 @@ const useFormActions = (entity, isUpdate, id,closeModal,form) => {
             });
 
             if (response.success) {
+                if (keepOpen) {
+                    NotificationHandler.success(response.message || "Saved");
+                    form?.resetFields();
+                    return response.result;
+                }
                 if (isModal) {
                     return passToModal(response.result);
                 }
@@ -104,13 +109,18 @@ const useFormActions = (entity, isUpdate, id,closeModal,form) => {
      * @param {Function} passToModal - Callback to pass the response to the modal.
      * @param {boolean} isAdmin - Determines which API call to use.
      */
-    const handleFormSubmit = async (values, isModal, passToModal, isAdmin = false) => {
+    const handleFormSubmit = async (
+        values,
+        isModal,
+        passToModal,
+        isAdmin = false,
+        keepOpen = false
+    ) => {
         clearError();
         if (isUpdate) {
-            await handleUpdate(values, isModal, passToModal, isAdmin);
-        } else {
-            await handleCreate(values, isModal, passToModal, isAdmin);
+            return handleUpdate(values, isModal, passToModal, isAdmin);
         }
+        return handleCreate(values, isModal, passToModal, isAdmin, keepOpen);
     };
 
     /**

@@ -37,13 +37,54 @@ const productSchema = new mongoose.Schema(
         image: String,
         itemType:{type:String,default:"product"},
         hsnCode: String,
+        unit: {
+            type: String,
+            default: "",
+        },
+        category: String,
+        gstPercent: Number,
+        salePriceTaxType: {
+            type: String,
+            default: "without_tax",
+        },
+        purchasePriceTaxType: {
+            type: String,
+            default: "without_tax",
+        },
+        discountOnSale: Number,
+        discountType: {
+            type: String,
+            default: "percentage",
+        },
+        openingStock: {
+            type: Number,
+            default: 0,
+        },
+        minStock: {
+            type: Number,
+            default: 0,
+        },
+        stockLocation: String,
         dimension: String, // Directly on the product
         vendor: {
             type: mongoose.Schema.ObjectId,
-            ref: "vendors",
+            ref: "customer",
             autopopulate: true,
         },
-        components: [referenceWithQuantitySchema],
+        components: [
+            {
+                label: String,
+                product: {
+                    type: mongoose.Schema.Types.ObjectId,
+                    ref: "product",
+                    autopopulate: true,
+                },
+                qty: {
+                    type: Number,
+                    required: true,
+                },
+            },
+        ],
         tenantId: String, // Optional field for multi-tenancy
     },
     {

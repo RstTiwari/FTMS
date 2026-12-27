@@ -1,283 +1,337 @@
-import React, { useEffect, useState } from "react";
+import React, { useMemo, useState } from "react";
 import {
-    Collapse,
-    Select,
-    Tabs,
-    Form,
-    Space,
-    InputNumber,
     Button,
-    Row,
+    Form,
+    Input,
+    InputNumber,
+    Select,
+    Switch,
+    Tabs,
+    Upload,
 } from "antd";
-import FormItemCol from "components/Comman/FormItemCol";
-import TabPane from "antd/es/tabs/TabPane";
-import { productCategory } from "../../Data/ProductData";
+import { CameraOutlined, DeleteOutlined, PlusOutlined } from "@ant-design/icons";
+import { useParams } from "react-router-dom";
 import CustomModel from "components/CustomProductSelect";
-import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
+import { getFormLayoutSettings } from "Helper/formLayoutConfig";
 
+const TAX_OPTIONS = [
+    { label: "None", value: 0 },
+    { label: "GST @ 5%", value: 5 },
+    { label: "GST @ 12%", value: 12 },
+    { label: "GST @ 18%", value: 18 },
+    { label: "GST @ 28%", value: 28 },
+];
 
-const { Panel } = Collapse;
-const { Option } = Select;
+const CATEGORY_OPTIONS = [
+    { label: "Product", value: "product" },
+    { label: "Machine", value: "machine" },
+    { label: "Hardware/Accessories", value: "hardware_accessoreis" },
+    { label: "Raw Material", value: "raw_material" },
+    { label: "Service", value: "service" },
+];
 
-const ProductForm = ({ form, onFormFinish, initalValue, isModal,entity }) => {
-  const [itemType, setItemType] = useState(
-    form.getFieldValue("itemType") || "product"
-  );
+const ProductForm = ({ form }) => {
+    const { tenantId } = useParams();
+    const unitOptions = getFormLayoutSettings(tenantId).unitOptions;
+    const itemType = Form.useWatch("itemType", form) || "product";
+    const image = Form.useWatch("image", form);
+    const isService = itemType === "service";
+    const showBom = !isService;
+    const [activeTab, setActiveTab] = useState("pricing");
 
-  const handleImageUpdate = (file) => {
-    form.setFieldsValue({ image: file });
-  };
+    const generatedCode = useMemo(
+        () => String(Date.now()).slice(-10),
+        []
+    );
 
-  const handelItemUpdate = (value, fieldName, row, subField) => {
-    console.log(value,fieldName,"=value")
-    let subFieldValue = form.getFieldValue(subField) || [];
-    let temChange = subFieldValue[row] || {};
-    if (fieldName === "code") {
-      form.setFieldsValue({ code: value });
-    } else if (fieldName === "itemType") {
-      setItemType(value);
-      return form.setFieldsValue({ itemType: value });
-    } else if (fieldName === "product") {
-      temChange["product"] = value?.details?._id;
-    } else if (fieldName === "qty") {
-      temChange["qty"] = value;
-    } else if (fieldName === "transactionType") {
-      form.setFieldsValue({ transactionType: value });
-    } else if (fieldName === "vendor") {
-      return form.setFieldsValue({ vendor: value });
-    }
-    subFieldValue[row] = temChange;
-    form.setFieldsValue({ [subField]: subFieldValue });
-  };
-  
-  useEffect(() => {
-  
-  }, []);
+    const handleImage = (file) => {
+        form.setFieldsValue({ image: file });
+        return false;
+    };
 
-  const renderFormList = (label, fieldName, buttonName) => (
-    <Form.List name={fieldName}>
-      {(fields, { add, remove }) => (
-        <>
-          {/* Map through existing fields */}
-          {fields.map(({ key, name, fieldKey, ...restField }) => (
-            <Space key={key} style={{ display: "flex" }} align="baseline">
-              <Form.Item
-                {...restField}
-                name={[name, "product"]}
-                fieldKey={[fieldKey, "product"]}
-                rules={[
-                  {
-                    required: true,
-                    message: `Please select a ${label}`,
-                  },
-                ]}
-              >
-                <CustomModel
-                  width={"30vw"}
-                  entity={"products"}
-                  fieldName={"name"}
-                  entityName={"Product Name"}
-                  updateInForm={(value) =>
-                    handelItemUpdate(value, "product", key, fieldName)
-                  }
-                  preFillValue={
-                    form.getFieldValue(fieldName)?.[name]?.product?.name
-                  }
+    return (
+        <div className="item-form">
+            <div className="item-form__type">
+                <span className={!isService ? "is-active" : ""}>Product</span>
+                <Switch
+                    checked={isService}
+                    onChange={(checked) => {
+                        const nextType = checked ? "service" : "product";
+                        form.setFieldsValue({
+                            itemType: nextType,
+                            category: checked ? "service" : form.getFieldValue("category") || "product",
+                        });
+                    }}
                 />
-              </Form.Item>
-              {/* Fields for Quantity */}
-              <Form.Item
-                {...restField}
-                name={[name, "qty"]}
-                fieldKey={[fieldKey, "qty"]}
-                rules={[
-                  {
-                    required: true,
-                    message: "Please enter the qty",
-                  },
-                ]}
-              >
-                <InputNumber
-                  placeholder="Quantity"
-                  min={1}
-                  width={"50vw"}
-                  controls={false}
-                  onChange={(value) =>
-                    handelItemUpdate(value, "qty", name, fieldName)
-                  }
-                />
-              </Form.Item>
-              <Button type="link" onClick={() => remove(name)}>
-                <DeleteOutlined />
-              </Button>
-            </Space>
-          ))}
-          {/* Always show the Add button first */}
-          <Row justify="start">
-            <Button
-              type="link"
-              style={{
-                color: "#22b378",
-              }}
-              onClick={() => add()}
-              details={true}
-              withIcon={true}
-              icon={<PlusOutlined />}
-            >
-              Add Component Product
-            </Button>
-          </Row>
-        </>
-      )}
-    </Form.List>
-  );
+                <span className={isService ? "is-active" : ""}>Service</span>
+            </div>
 
-  return (
-    <div>
-      <Tabs>
-        <TabPane tab="General Info" key={1}>
-          <FormItemCol
-            labelAlign="left"
-            labelCol={{ span: isModal ? 18 : 8 }}
-            label=" Item Type"
-            name="itemType"
-            type={"option"}
-            required={true}
-            width={"30vw"}
-            updateInForm={(value) => handelItemUpdate(value, "itemType")}
-            preFillValue={form.getFieldValue("itemType") || "product"}
-            options={productCategory}
-          />
+            <Form.Item name="itemType" hidden initialValue="product">
+                <Input />
+            </Form.Item>
+            <Form.Item name="transactionType" hidden initialValue="both">
+                <Input />
+            </Form.Item>
 
-          <FormItemCol
-            label=" Item Code"
-            labelAlign="left"
-            labelCol={{ span: 8 }}
-            name="code"
-            type={"select"}
-            entity={"Product Code"}
-            width={"30vw"}
-            entityName={"product"}
-            updateInForm={(value) => handelItemUpdate(value, "code")}
-            preFillValue={form.getFieldValue("code")}
-          />
-          <FormItemCol
-            label=" Item Name"
-            labelAlign="left"
-            required={true}
-            width={"30vw"}
-            labelCol={{ span: isModal ? 18 : 8 }}
-            name="name"
-            type={"input"}
-            rules={[
-              {
-                required: true,
-                message: "Please input the product name!",
-              },
-            ]}
-          />
-          <FormItemCol
-            labelAlign="left"
-            labelCol={{ span: isModal ? 18 : 8 }}
-            label=" Transaction Type"
-            name="transactionType"
-            type={"option"}
-            required={true}
-            width={"30vw"}
-            updateInForm={(value) => handelItemUpdate(value, "transactionType")}
-            preFillValue={form.getFieldValue("transactionType") || "sale"}
-            options={[
-              {
-                label: "SALE",
-                value: "sale",
-              },
-              {
-                label: "PURCHASE",
-                value: "purchase",
-              },
-              {
-                label: "BOTH",
-                value: "both",
-              },
-            ]}
-          />
-          <FormItemCol
-            labelAlign="left"
-            labelCol={{ span: isModal ? 18 : 8 }}
-            label="Selling Price"
-            name="rate"
-            width={"30vw"}
-            required={itemType === "product" ? true : false}
-            rules={[
-              {
-                required: itemType === "product" ? true : false,
-                message: "Please input the product price!",
-              },
-            ]}
-          />
-          <FormItemCol
-            labelAlign="left"
-            labelCol={{ span: isModal ? 18 : 8 }}
-            label="Buying Price"
-            name="purchaseRate"
-            width={"30vw"}
-          />
-          <FormItemCol
-            labelAlign="left"
-            labelCol={{ span: isModal ? 18 : 8 }}
-            label="HSN CODE"
-            name="hsnCode"
-            type={"input"}
-            width={"30vw"}
-          />
+            <div className="item-form__top">
+                <Form.Item
+                    name="name"
+                    rules={[{ required: true, message: "Please input the item name" }]}
+                >
+                    <Input placeholder="Item Name *" />
+                </Form.Item>
+                <Form.Item name="hsnCode">
+                    <Input placeholder="Item HSN" />
+                </Form.Item>
+                <Form.Item name="unit">
+                    <Select
+                        allowClear
+                        placeholder="Select Unit"
+                        options={unitOptions.map((unit) => ({
+                            label: unit,
+                            value: unit,
+                        }))}
+                    />
+                </Form.Item>
+                <Form.Item name="image" hidden>
+                    <Input />
+                </Form.Item>
+                <Upload
+                    accept="image/*"
+                    showUploadList={false}
+                    beforeUpload={handleImage}
+                >
+                    <button type="button" className="item-form__image-btn">
+                        <CameraOutlined />
+                        {image ? "Change Item Image" : "Add Item Image"}
+                    </button>
+                </Upload>
+            </div>
 
-          <FormItemCol
-            labelAlign="left"
-            labelCol={{ span: isModal ? 18 : 8 }}
-            label=" Item Image"
-            name="image"
-            type={"image"}
-            width={"30vw"}
-            preFillValue={form.getFieldValue("image")}
-            updateImageInForm={handleImageUpdate}
-            draggerWidth={"400px"}
-          />
-        </TabPane>
-
-                {/* {itemType === "bill_of_material" && (
-                    <TabPane tab="Bill Of Material" key={2}>
-                        {renderFormList(
-                            "Components",
-                            "components",
-                            "Component"
-                        )}
-                    </TabPane>
-                )} */}
-                <TabPane tab="Other Details" key={3}>
-                    <FormItemCol
-                        label={"Supplying Vendor"}
-                        name={"vendor"}
-                        labelCol={{ span: isModal ? 18 : 8 }}
-                        tooltip={"Vendor You Get Part Manufacture"}
-                        entity={"vendors"}
-                        entityName={"Vendor"}
-                        fieldName={"name"}
-                        type={"modal"}
-                        width={"30vw"}
-                        preFillValue={form.getFieldValue("vendor")?.name || ""}
-                        updateInForm={(value) => {
-                            handelItemUpdate(value, "vendor");
+            <div className="item-form__meta">
+                <Form.Item name="category" initialValue="product">
+                    <Select
+                        placeholder="Category"
+                        options={CATEGORY_OPTIONS}
+                        onChange={(value) => {
+                            form.setFieldsValue({
+                                category: value,
+                                itemType: value === "service" ? "service" : value === "machine" ? "machine" : "product",
+                            });
                         }}
                     />
-                    <FormItemCol
-                        label={"Item Dimension"}
-                        name={"dimension"}
-                        labelCol={{ span: isModal ? 18 : 8 }}
-                        tooltip={"length width and thickness of Item"}
-                        width={"30vw"}
-                    />
-                </TabPane>
-            </Tabs>
+                </Form.Item>
+                <Form.Item name="code" initialValue={generatedCode}>
+                    <Input placeholder="Item Code" />
+                </Form.Item>
+            </div>
+
+            <Tabs
+                activeKey={activeTab}
+                onChange={setActiveTab}
+                className="item-form__tabs"
+                items={[
+                    {
+                        key: "pricing",
+                        label: "Pricing",
+                        children: (
+                            <div className="item-form__pricing">
+                                <div className="item-form__card">
+                                    <h4>Sale Price</h4>
+                                    <div className="item-form__row">
+                                        <Form.Item name="rate">
+                                            <InputNumber
+                                                placeholder="Sale Price"
+                                                min={0}
+                                                controls={false}
+                                                style={{ width: "100%" }}
+                                            />
+                                        </Form.Item>
+                                        <Form.Item name="salePriceTaxType" initialValue="without_tax">
+                                            <Select
+                                                options={[
+                                                    { label: "Without Tax", value: "without_tax" },
+                                                    { label: "With Tax", value: "with_tax" },
+                                                ]}
+                                            />
+                                        </Form.Item>
+                                    </div>
+                                    <div className="item-form__row">
+                                        <Form.Item name="discountOnSale">
+                                            <InputNumber
+                                                placeholder="Disc. On Sale Price"
+                                                min={0}
+                                                controls={false}
+                                                style={{ width: "100%" }}
+                                            />
+                                        </Form.Item>
+                                        <Form.Item name="discountType" initialValue="percentage">
+                                            <Select
+                                                options={[
+                                                    { label: "Percentage", value: "percentage" },
+                                                    { label: "Amount", value: "amount" },
+                                                ]}
+                                            />
+                                        </Form.Item>
+                                    </div>
+                                </div>
+
+                                <div className="item-form__split">
+                                    <div className="item-form__card">
+                                        <h4>Purchase Price</h4>
+                                        <div className="item-form__row">
+                                            <Form.Item name="purchaseRate">
+                                                <InputNumber
+                                                    placeholder="Purchase Price"
+                                                    min={0}
+                                                    controls={false}
+                                                    style={{ width: "100%" }}
+                                                />
+                                            </Form.Item>
+                                            <Form.Item
+                                                name="purchasePriceTaxType"
+                                                initialValue="without_tax"
+                                            >
+                                                <Select
+                                                    options={[
+                                                        { label: "Without Tax", value: "without_tax" },
+                                                        { label: "With Tax", value: "with_tax" },
+                                                    ]}
+                                                />
+                                            </Form.Item>
+                                        </div>
+                                    </div>
+                                    <div className="item-form__card">
+                                        <h4>Taxes</h4>
+                                        <Form.Item name="gstPercent" initialValue={0}>
+                                            <Select options={TAX_OPTIONS} placeholder="Tax Rate" />
+                                        </Form.Item>
+                                    </div>
+                                </div>
+                            </div>
+                        ),
+                    },
+                    {
+                        key: "stock",
+                        label: "Stock",
+                        disabled: isService,
+                        children: (
+                            <div className="item-form__card">
+                                <h4>Stock</h4>
+                                <p className="item-form__hint">
+                                    Opening stock is saved now. Full inventory tracking can use these values later.
+                                </p>
+                                <div className="item-form__row">
+                                    <Form.Item name="openingStock" label="Opening Quantity" initialValue={0}>
+                                        <InputNumber min={0} controls={false} style={{ width: "100%" }} />
+                                    </Form.Item>
+                                    <Form.Item name="minStock" label="Minimum Stock" initialValue={0}>
+                                        <InputNumber min={0} controls={false} style={{ width: "100%" }} />
+                                    </Form.Item>
+                                </div>
+                                <Form.Item name="stockLocation" label="Stock Location">
+                                    <Input placeholder="Warehouse / rack" />
+                                </Form.Item>
+                            </div>
+                        ),
+                    },
+                    ...(showBom
+                        ? [
+                              {
+                                  key: "bom",
+                                  label: "BOM",
+                                  children: (
+                                      <div className="item-form__card">
+                                          <h4>Bill of Material</h4>
+                                          <p className="item-form__hint">
+                                              A machine or product can have multiple labeled components.
+                                          </p>
+                                          <Form.List name="components">
+                                              {(fields, { add, remove }) => (
+                                                  <>
+                                                      {fields.map(({ key, name, ...restField }) => (
+                                                          <div className="item-form__bom-row" key={key}>
+                                                              <Form.Item
+                                                                  {...restField}
+                                                                  name={[name, "label"]}
+                                                              >
+                                                                  <Input placeholder="Label" />
+                                                              </Form.Item>
+                                                              <Form.Item
+                                                                  {...restField}
+                                                                  name={[name, "product"]}
+                                                                  rules={[
+                                                                      {
+                                                                          required: true,
+                                                                          message: "Select a component",
+                                                                      },
+                                                                  ]}
+                                                              >
+                                                                  <CustomModel
+                                                                      width="100%"
+                                                                      entity="products"
+                                                                      fieldName="name"
+                                                                      entityName="Product Name"
+                                                                      updateInForm={(value) => {
+                                                                          const components =
+                                                                              form.getFieldValue("components") || [];
+                                                                          components[name] = {
+                                                                              ...(components[name] || {}),
+                                                                              product:
+                                                                                  value?.details?._id ||
+                                                                                  value?.value ||
+                                                                                  value,
+                                                                          };
+                                                                          form.setFieldsValue({ components });
+                                                                      }}
+                                                                      preFillValue={
+                                                                          form.getFieldValue("components")?.[name]
+                                                                              ?.product?.name
+                                                                      }
+                                                                  />
+                                                              </Form.Item>
+                                                              <Form.Item
+                                                                  {...restField}
+                                                                  name={[name, "qty"]}
+                                                                  rules={[
+                                                                      {
+                                                                          required: true,
+                                                                          message: "Enter qty",
+                                                                      },
+                                                                  ]}
+                                                              >
+                                                                  <InputNumber
+                                                                      placeholder="Qty"
+                                                                      min={0.01}
+                                                                      controls={false}
+                                                                      style={{ width: "100%" }}
+                                                                  />
+                                                              </Form.Item>
+                                                              <Button
+                                                                  type="link"
+                                                                  onClick={() => remove(name)}
+                                                              >
+                                                                  <DeleteOutlined />
+                                                              </Button>
+                                                          </div>
+                                                      ))}
+                                                      <Button
+                                                          type="link"
+                                                          icon={<PlusOutlined />}
+                                                          onClick={() => add({ qty: 1 })}
+                                                      >
+                                                          Add Component
+                                                      </Button>
+                                                  </>
+                                              )}
+                                          </Form.List>
+                                      </div>
+                                  ),
+                              },
+                          ]
+                        : []),
+                ]}
+            />
         </div>
     );
 };

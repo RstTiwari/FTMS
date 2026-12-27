@@ -21,9 +21,15 @@ import { emailData, sendEmail } from "./sendEmail.js";
 import {
     getOrCreateColumnPreferences,
     updateColumnPreferences,
+    getOrCreateListColumnPreferences,
+    updateListColumnPreferences,
 } from "./columnPrefrence.js";
 import getLeadger from "./getLeadger.js";
+import { getPartyDetails, getPartyDirectory } from "./getPartyDetails.js";
 import updateStatus from "./updateStatus.js";
+import duplicate from "./duplicate.js";
+import convertToReturn from "./convertToReturn.js";
+import sidebar from "./sidebar.js";
 const appRoutes = {
     create: async (req, res, next) => {
         create(req, res, next);
@@ -85,8 +91,20 @@ const appRoutes = {
     updateColumnPreferences: async (req, res, next) => {
         updateColumnPreferences(req, res, next);
     },
+    getOrCreateListColumnPreferences: async (req, res, next) => {
+        getOrCreateListColumnPreferences(req, res, next);
+    },
+    updateListColumnPreferences: async (req, res, next) => {
+        updateListColumnPreferences(req, res, next);
+    },
     getLeadger: async (req, res, next) => {
         getLeadger(req, res, next);
+    },
+    getPartyDetails: async (req, res, next) => {
+        getPartyDetails(req, res, next);
+    },
+    getPartyDirectory: async (req, res, next) => {
+        getPartyDirectory(req, res, next);
     },
     script:async (req,res,next)=>{
         script(req,res,next)
@@ -96,6 +114,15 @@ const appRoutes = {
     },
     updateStatus: async (req, res, next) => {
         updateStatus(req, res, next);
+    },
+    duplicate: async (req, res, next) => {
+        duplicate(req, res, next);
+    },
+    convertToReturn: async (req, res, next) => {
+        convertToReturn(req, res, next);
+    },
+    sidebar: async (req, res, next) => {
+        sidebar(req, res, next);
     },
 };
 

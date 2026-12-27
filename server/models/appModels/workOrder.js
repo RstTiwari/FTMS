@@ -50,6 +50,10 @@ const workOrderSchema = new mongoose.Schema({
         type: Number,
         required: true,
       },
+      unit: {
+        type: String,
+        default: "NONE",
+      },
     },
   ],
   tenantId: {

@@ -8,13 +8,14 @@ import PaymentLayoutComponent from "./PaymentLayoutComponent";
 import useInitialFormValues from "Hook/useIntialFormValues";
 import { Row, Col, Checkbox, Form, Button, InputNumber, Select } from "antd";
 import NotesForm from "./NoteForm";
+import TermsAndConditionsForm from "./TermsAndCondition";
 import Taglabel from "components/Comman/Taglabel";
 import AddressDetails from "components/Comman/AddressDetails";
 import DeliveryAddressDropdown from "components/Comman/DeliveryAdress";
 import { PlusOutlined, DeleteOutlined } from "@ant-design/icons";
 
 
-const DeliveryChallan = ({ form, isUpdate, entity }) => {
+const DeliveryChallan = ({ form, isUpdate, entity, tenantDefaults }) => {
   const isLaptop = useMediaQuery("(min-width:1000px)");
   const [isCustomerChecked, setIsCustomerChecked] = useState(false);
   const [isVendorChecked, setIsVendorChecked] = useState(false);
@@ -483,7 +484,17 @@ const DeliveryChallan = ({ form, isUpdate, entity }) => {
         </Form.List>
 
       </div>
-      <NotesForm form={form} width="50vw" />
+      <NotesForm
+        form={form}
+        width="50vw"
+        options={tenantDefaults?.notes || []}
+      />
+      <TermsAndConditionsForm
+        form={form}
+        width="50vw"
+        options={tenantDefaults?.terms || []}
+        documentTarget="deliveryChallan"
+      />
 
     </div>
   );

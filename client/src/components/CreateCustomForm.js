@@ -1,5 +1,8 @@
-import React, { useState, useEffect } from "react";
-import { Button, Col, Divider, Form, message, Row, Modal } from "antd";
+import React, { useState, useEffect, useRef } from "react";
+import { Button, Col, Divider, Dropdown, Form, message, Row, Modal } from "antd";
+import { CloseOutlined, DownOutlined } from "@ant-design/icons";
+import { DocumentFormContext, getFormLayoutSettings, isDocumentForm } from "Helper/formLayoutConfig";
+import { collectPartyValues } from "Forms/App/CoustomersForm";
 import { useParams } from "react-router-dom";
 import useFormActions from "Hook/useFormAction";
 
@@ -18,10 +21,11 @@ const CustomForm = ({
     passToModal,
     isUpdate = false,
     closeModal,
-    parentForm
+    parentForm,
+    prefillName,
 }) => {
     const { entity: entityOfForm, id } = useParams();
-    const entity = isModal ? entityOfModal : entityOfForm;
+    const entity = entityOfModal || entityOfForm;
     const { tenantId } = useParams();
 
     const { appApiCall, adminApiCall } = useAuth();
@@ -33,9 +37,13 @@ const CustomForm = ({
     const [data,setData] = useState(null)
     const { pdfGenerate } = useAuth();
     const [loading, setLoading] = useState(false); // Track loading state
+    const keepOpenRef = useRef(false);
+    const [partyFormKey, setPartyFormKey] = useState(0);
        const [tenantDefaults, setTenantDefaults] = useState({
             terms: [],
+            notes: [],
             specification: [],
+            formSettings: {},
         });
 
        const fetchPdfUrl = async (data) => {
@@ -82,7 +90,9 @@ const CustomForm = ({
 
           setTenantDefaults({
             terms: result?.terms || [],
+            notes: result?.notes || [],
             specification: result?.specification || [],
+            formSettings: getFormLayoutSettings(tenantId, result),
         });
         
       
@@ -93,7 +103,12 @@ const CustomForm = ({
     }, []);
 
     let isAdmin = entity === "user" ? true : false;
+    const isParty = entity === "customers";
+    const isItem = entity === "products";
+    const isDocument = isDocumentForm(entity);
+
     const handleFormFinish = async (values) => {
+        if (isParty) values = collectPartyValues(form, values);
         if (values.hasOwnProperty("image")) {
             let image = values?.image;
             if (typeof image === "object") {
@@ -112,7 +127,10 @@ const CustomForm = ({
                 values.image = response.result;
             }
         }
-        handleFormSubmit(values, isModal, passToModal, isAdmin);
+        const keepOpen = keepOpenRef.current;
+        await handleFormSubmit(values, isModal, passToModal, isAdmin, keepOpen);
+        keepOpenRef.current = false;
+        if (keepOpen) setPartyFormKey((key) => key + 1);
         setIsFormChanged(false); // Reset change flag after form submission
     };
 
@@ -158,7 +176,10 @@ const CustomForm = ({
 
     useEffect(() => {
         form.resetFields();
-    }, [entity]);
+        if (prefillName) {
+            form.setFieldsValue({ name: prefillName });
+        }
+    }, [entity, prefillName]);
 
     useEffect(() => {}, [form]);
     const defaultMessage = `Respected Sir/Madam,
@@ -168,44 +189,55 @@ Kindly find attached Quote for the Play Equipments/Indoor Equipments/ Soft Play 
   
 
     return (
+        <DocumentFormContext.Provider value={isDocument}>
         <Form
             name={`${entity}Form`}
             form={form}
             initialValues={{
-                message:defaultMessage
+                message:defaultMessage,
+                sub: entity === "quotations"
+                    ? getFormLayoutSettings(tenantId).quotationSub
+                    : undefined,
             }}
             onFinish={handleFormFinish}
-            onFinishFailed={validateFields}
+            onFinishFailed={() => {
+                keepOpenRef.current = false;
+                validateFields();
+            }}
             onValuesChange={handleValuesChange}
             validateTrigger={unfilledField}
             requiredMark={false}
-            layout={"horizontal"}
+            layout={isDocument ? "vertical" : "horizontal"}
+            className={
+                isParty || isItem
+                    ? "party-modal"
+                    : isDocument
+                    ? "vyapar-doc-form"
+                    : undefined
+            }
         >
+            {isParty || isItem ? (
+                <div className="party-modal-header">
+                    <h3>{isItem ? "Add Item" : "Add Party"}</h3>
+                    <button type="button" className="party-modal-close" onClick={handleCloseModal}>
+                        <CloseOutlined />
+                    </button>
+                </div>
+            ) : isDocument ? (
+                <div className="vyapar-doc-form__header">
+                    <div className="vyapar-doc-form__title">
+                        {fetchTitleName(entity) || entity || "Document"}
+                    </div>
+                    <button type="button" onClick={handleCloseModal} aria-label="Close">
+                        <CloseOutlined />
+                    </button>
+                </div>
+            ) : (
             <Row align={"middle"}>
                 <Col span={12}>
                     <h3>{`NEW ${fetchTitleName(entity)?.toUpperCase()}`}</h3>
                 </Col>
                 <Col span={12} style={{ textAlign: "right" }}>
-                    {/* {[
-                        "purchases",
-                        "invoices",
-                        "quotations",
-                        "challans",
-                        "workorders",
-                    ].includes(entity) && (
-                        <Button
-                            type="primary"
-                            style={{
-                                backgroundColor: "#22b245",
-                                cursor: "pointer",
-                                margin: "10px",
-                            }}
-                            onClick={openPreviewModal}
-                        >
-                            VIEW PDF
-                        </Button>
-                    )} */}
-
                     <Button
                         htmlType="submit"
                         type="primary"
@@ -221,9 +253,63 @@ Kindly find attached Quote for the Play Equipments/Indoor Equipments/ Soft Play 
                     <Button onClick={handleCloseModal}>CLOSE</Button>
                 </Col>
             </Row>
+            )}
 
-            <CustomFormItem entity={entity} form={form}  isModal={isModal}  tenantDefaults ={tenantDefaults}/>
+            <div className={isDocument ? "vyapar-doc-form__body" : undefined}>
+            <CustomFormItem key={partyFormKey} entity={entity} form={form}  isModal={isModal}  tenantDefaults ={tenantDefaults} prefillName={prefillName}/>
+            </div>
+            {(isParty || isItem) && (
+                <div className="party-modal-footer">
+                    {isParty && (
+                        <Button
+                            onClick={() => {
+                                keepOpenRef.current = true;
+                                form.submit();
+                            }}
+                            loading={isLoading}
+                        >
+                            Save & New
+                        </Button>
+                    )}
+                    <Button
+                        type="primary"
+                        onClick={() => {
+                            keepOpenRef.current = false;
+                            form.submit();
+                        }}
+                        loading={isLoading}
+                    >
+                        Save
+                    </Button>
+                </div>
+            )}
+            {isDocument && (
+                <div className="vyapar-doc-form__footer">
+                    <Dropdown
+                        menu={{
+                            items: [
+                                { key: "preview", label: "Preview" },
+                                { key: "share", label: "Share" },
+                            ],
+                            onClick: () => openPreviewModal(),
+                        }}
+                    >
+                        <Button>
+                            Share <DownOutlined />
+                        </Button>
+                    </Dropdown>
+                    <Button
+                        type="primary"
+                        className="vyapar-doc-form__save"
+                        loading={isLoading}
+                        onClick={() => form.submit()}
+                    >
+                        Save
+                    </Button>
+                </div>
+            )}
         </Form>
+        </DocumentFormContext.Provider>
     );
 };
 

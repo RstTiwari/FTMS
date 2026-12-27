@@ -1,39 +1,50 @@
-import React, { useState, useEffect } from "react";
-import { Modal, Spin } from "antd";
-import CustomForm from "./CreateCustomForm";
+import React from "react";
+import { Modal } from "antd";
+import { isDocumentForm } from "Helper/formLayoutConfig";
 
 const CustomDialog = ({
     entity,
     show,
     setShow,
-    setLoading,
-    loading,
     children,
-    showCloseButton = true,
-    title,
     height = "90vh",
     width = "90%",
 }) => {
-    useEffect(() => {}, []);
+    const isParty = entity === "customers" || entity === "vendors";
+    const isItem = entity === "products";
+    const isDocument = isDocumentForm(entity);
+
     return (
         <Modal
             open={show}
             footer={null}
             closeIcon={null}
             maskClosable={false}
-            width={width}
+            zIndex={2000}
+            width={isParty ? 860 : isItem ? 760 : isDocument ? 1120 : width}
+            centered={isParty || isItem || isDocument}
+            className={
+                isParty || isItem
+                    ? undefined
+                    : isDocument
+                    ? "vyapar-doc-modal"
+                    : undefined
+            }
             bodyStyle={{
-                paddingRight: "15px",
-                height: height,
-                overflowY: "auto",
+                padding: isParty || isItem || isDocument ? 0 : undefined,
+                paddingRight: isParty || isItem || isDocument ? 0 : "15px",
+                height: isParty || isItem || isDocument ? "auto" : height,
+                maxHeight: isParty || isItem || isDocument ? "94vh" : undefined,
+                overflowY: isDocument ? "hidden" : "auto",
                 zIndex: 1000000,
             }}
             style={{
-                top: 0,
-                left: 50,
+                top: isParty || isItem || isDocument ? undefined : 0,
+                left: isParty || isItem || isDocument ? undefined : 50,
                 maxHeight: "100vh",
                 zIndex: 1000000,
             }}
+            onCancel={() => setShow?.(false)}
         >
             {children}
         </Modal>
