@@ -8,6 +8,27 @@ const formPreferenceFilter = (tenantId, entity) => ({
     $or: [{ scope: "form" }, { scope: { $exists: false } }],
 });
 
+const FORM_DEFAULT_ON = ["unit", "discountPercent", "gstPercent", "taxAmount"];
+
+const normalizeFormPreferences = (saved = []) => {
+    const statusByValue = {};
+    saved.forEach((pref) => {
+        const value = pref?.value || pref?.column;
+        if (value && statusByValue[value] === undefined) {
+            statusByValue[value] = !!pref.status;
+        }
+    });
+    const hasValid = Object.keys(statusByValue).length > 0;
+    return tenantSpecificData.columns.map((col) => ({
+        label: col.label,
+        value: col.value,
+        status:
+            statusByValue[col.value] !== undefined
+                ? !!statusByValue[col.value]
+                : FORM_DEFAULT_ON.includes(col.value),
+    }));
+};
+
 export const getOrCreateColumnPreferences = async (req, res, next) => {
     try {
         const { tenantId, entity } = req.query;
@@ -17,39 +38,26 @@ export const getOrCreateColumnPreferences = async (req, res, next) => {
         );
 
         if (!preferences) {
-            const defaultPreferences = tenantSpecificData.columns.map(
-                (col) => ({
-                    label: col.label,
-                    value: col.value,
-                    status: false,
-                    id: col._id,
-                })
-            );
             preferences = new columnPrefDb({
                 tenantId,
                 entity,
                 scope: "form",
-                preferences: defaultPreferences,
+                preferences: normalizeFormPreferences([]),
             });
             await preferences.save();
         } else {
-            const existingColumns = preferences.preferences.map(
-                (pref) => pref.value
+            const nextPreferences = normalizeFormPreferences(
+                preferences.preferences
             );
-
-            const newColumns = tenantSpecificData.columns.filter(
-                (col) => !existingColumns.includes(col.value)
-            );
-
-            if (newColumns.length > 0) {
-                newColumns.forEach((col) => {
-                    preferences.preferences.push({
-                        column: col.value,
-                        status: false,
-                    });
-                });
-
-                await preferences.save();
+            const changed =
+                JSON.stringify(preferences.preferences) !==
+                JSON.stringify(nextPreferences);
+            if (changed) {
+                await columnPrefDb.updateOne(
+                    { _id: preferences._id },
+                    { $set: { preferences: nextPreferences } }
+                );
+                preferences.preferences = nextPreferences;
             }
         }
 
@@ -117,13 +125,26 @@ export const getOrCreateListColumnPreferences = async (req, res, next) => {
             });
             await preferences.save();
         } else {
-            preferences.layoutVersion = 2;
-            preferences.preferences = merged.map((col) => ({
+            const nextPreferences = merged.map((col) => ({
                 label: col.label,
                 value: col.key,
                 status: col.visible,
             }));
-            await preferences.save();
+            const changed =
+                preferences.layoutVersion !== 2 ||
+                JSON.stringify(preferences.preferences) !==
+                    JSON.stringify(nextPreferences);
+            if (changed) {
+                await columnPrefDb.updateOne(
+                    { _id: preferences._id },
+                    {
+                        $set: {
+                            layoutVersion: 2,
+                            preferences: nextPreferences,
+                        },
+                    }
+                );
+            }
         }
 
         res.status(200).json({

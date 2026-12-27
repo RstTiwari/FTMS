@@ -11,6 +11,7 @@ const CustomTable = ({
     totalCount,
     pagination = true,
     rowSelection,
+    onRow,
 }) => {
     const { pageSize, pageNo } = useParams();
     const [tableParams, setTableParams] = useState({
@@ -63,9 +64,10 @@ const CustomTable = ({
                 size="middle"
                 loading={isLoading}
                 rowClassName={rowClassName}
+                onRow={onRow}
                 pagination={pagination ? tableParams.pagination : false}
                 onChange={handleTableChange}
-                scroll={{ x: "max-content" }}
+                scroll={{ x: "max-content", y: "calc(100vh - 320px)" }}
                 tableLayout="auto"
                 locale={{ emptyText: "No records found" }}
             />

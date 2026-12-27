@@ -134,7 +134,7 @@ useEffect(() => {
   return (
       <div>
           <FormItemCol
-              label={"Select Vendor"}
+              label={"Party"}
               name={"vendor"}
               labelAlign="left"
               labelCol={{ span: 8 }}

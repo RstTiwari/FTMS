@@ -328,7 +328,12 @@ const readAddressList = (form, arrayName, singleName) => {
     return hasAddress(values[singleName]) ? [values[singleName]] : [];
 };
 
-const CoustomersForm = ({ form }) => {
+const CoustomersForm = ({ form, prefillName }) => {
+    useEffect(() => {
+        if (prefillName) {
+            form.setFieldsValue({ name: prefillName });
+        }
+    }, [form, prefillName]);
     const [billingList, setBillingList] = useState(() =>
         readAddressList(form, "billingAddresses", "billingAddress")
     );
@@ -447,6 +452,44 @@ const CoustomersForm = ({ form }) => {
                                 <Form.Item name="advanceAmount" label="Opening Balance">
                                     <Input placeholder="Opening Balance" type="number" />
                                 </Form.Item>
+                                <Form.Item
+                                    name="openingBalanceType"
+                                    initialValue="receive"
+                                    label="Opening Balance Type"
+                                >
+                                    <Select
+                                        options={[
+                                            { label: "To Receive", value: "receive" },
+                                            { label: "To Pay", value: "pay" },
+                                        ]}
+                                    />
+                                </Form.Item>
+                                <Form.Item shouldUpdate noStyle>
+                                    {() => {
+                                        const amount = Number(form.getFieldValue("advanceAmount") || 0);
+                                        const kind = form.getFieldValue("openingBalanceType") || "receive";
+                                        return (
+                                            <div className="party-balance-lines">
+                                                <div>
+                                                    <span>Total to Pay</span>
+                                                    <strong className="is-pay">
+                                                        {kind === "pay" ? amount.toFixed(2) : "0.00"}
+                                                    </strong>
+                                                </div>
+                                                <div>
+                                                    <span>Total Paid</span>
+                                                    <strong>0.00</strong>
+                                                </div>
+                                                <div>
+                                                    <span>Total to Receive</span>
+                                                    <strong className="is-receive">
+                                                        {kind === "receive" ? amount.toFixed(2) : "0.00"}
+                                                    </strong>
+                                                </div>
+                                            </div>
+                                        );
+                                    }}
+                                </Form.Item>
                             </div>
                         ),
                     },
@@ -460,7 +503,15 @@ const CoustomersForm = ({ form }) => {
                                         options={[
                                             { label: "Customer", value: "CUSTOMER" },
                                             { label: "Vendor", value: "VENDOR" },
+                                            { label: "Both", value: "BOTH" },
                                         ]}
+                                        onChange={(value) => {
+                                            form.setFieldsValue({
+                                                type: value,
+                                                openingBalanceType:
+                                                    value === "VENDOR" ? "pay" : "receive",
+                                            });
+                                        }}
                                     />
                                 </Form.Item>
                                 <Form.Item name="alternateEmail" label="Alternate Email">

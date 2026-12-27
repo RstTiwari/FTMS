@@ -139,7 +139,7 @@ const ExpenseForm = ({ form }) => {
                 type={"text"}
             />
             <FormItemCol
-                label="Select Customer"
+                label="Party"
                 name="customer"
                 labelAlign="left"
                 labelCol={{ span: 8 }}

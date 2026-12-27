@@ -91,6 +91,7 @@ const TopExpenses = () => {
                 </div>
               </Col>
               <Col xs={24} sm={24} md={12} lg={12} xl={12}>
+                <div className="top-expenses-list">
                 {initialValues.map((entry, index) => (
                   <div
                     key={index}
@@ -141,6 +142,7 @@ const TopExpenses = () => {
                     </div>
                   </div>
                 ))}
+                </div>
               </Col>
             </Row>
           ) : (

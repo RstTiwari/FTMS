@@ -147,7 +147,10 @@ const buildSearchOrConditions = async (entity, tenantId, searchText) => {
             ],
         };
         const [partyVendorIds, legacyVendorIds] = await Promise.all([
-            Vendor.distinct("_id", { ...vendorQuery, type: "VENDOR" }),
+            Vendor.distinct("_id", {
+                ...vendorQuery,
+                type: { $in: ["VENDOR", "BOTH"] },
+            }),
             LegacyVendor.distinct("_id", vendorQuery),
         ]);
         const vendorIds = [...partyVendorIds, ...legacyVendorIds];

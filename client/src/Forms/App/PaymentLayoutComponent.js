@@ -26,7 +26,7 @@ import TechnicalSpecification from "./TechnicalSpecification";
 import { type } from "@testing-library/user-event/dist/type";
 
 
-const PaymentLayoutComponent = ({ form, widthOfTerm = "75vw", widthOfNotes = "75vw",tenantDefaults }) => {
+const PaymentLayoutComponent = ({ form, widthOfTerm = "100%", widthOfNotes = "100%",tenantDefaults }) => {
     // Capitalize the first letter of a string
     const { entity } = useParams();
     const watchedTaxValues = Form.useWatch([], form)
@@ -86,32 +86,30 @@ const PaymentLayoutComponent = ({ form, widthOfTerm = "75vw", widthOfNotes = "75
 
     }, [form])
     return (
-        <Row justify={"start"}>
+        <Row justify={"start"} className="vyapar-doc-bottom">
             {/* Left Column */}
             <Col xs={24} sm={24} md={12} lg={12} xl={12}>
-                <Row>
+                <div className="vyapar-doc-actions">
                     <NotesForm form={form} width={widthOfNotes} />
-                </Row>
-                <Divider />
-                {["quotations"].includes(entity) && (
-                    <Row style={{ marginTop: "20px" }}>
-                        <TermsAndConditionsForm
-                            form={form}
-                            width={widthOfTerm}
-                            options={tenantDefaults?.terms || []}
-                        />
-                        <TechnicalSpecification
-                            form={form}
-                            width={widthOfTerm}
-                             options={tenantDefaults?.specification || []}
-
-                        />
-                    </Row>
-                )}
+                    {["quotations"].includes(entity) && (
+                        <>
+                            <TermsAndConditionsForm
+                                form={form}
+                                width={widthOfTerm}
+                                options={tenantDefaults?.terms || []}
+                            />
+                            <TechnicalSpecification
+                                form={form}
+                                width={widthOfTerm}
+                                options={tenantDefaults?.specification || []}
+                            />
+                        </>
+                    )}
+                </div>
             </Col>
 
          
-            <Col xs={24} sm={24} md={12} lg={12} xl={12} style={{ right: 50 }}>
+            <Col xs={24} sm={24} md={12} lg={12} xl={12} className="vyapar-doc-totals">
                 <Row span={24} justify={"end"}>
                     <FormItemCol
                         label="Total(Before Tax)"
@@ -364,9 +362,24 @@ const PaymentLayoutComponent = ({ form, widthOfTerm = "75vw", widthOfNotes = "75
                         )}
                     </Form.List>
                 </Row>
-                <Row justify={"end"}>
+                <Row justify={"end"} className="vyapar-doc-total">
+                    <label className="vyapar-round-off">
+                        <input
+                            type="checkbox"
+                            defaultChecked
+                            onChange={(event) => {
+                                const total = form.getFieldValue("totalWithTax") || 0;
+                                form.setFieldsValue({
+                                    grandTotal: event.target.checked
+                                        ? Math.round(total)
+                                        : total,
+                                });
+                            }}
+                        />
+                        Round Off
+                    </label>
                     <FormItemCol
-                        label="Grand Total"
+                        label="Total"
                         name={"grandTotal"}
                         labelCol={{ span: 15 }}
                         labelAlign="left"

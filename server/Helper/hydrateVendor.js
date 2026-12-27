@@ -51,7 +51,10 @@ export const listVendorOptions = async (tenantId, fieldName = "name", char) => {
     if (char) query[fieldName] = { $regex: char, $options: "i" };
 
     const [partyVendors, legacyVendors] = await Promise.all([
-        customerDb.find({ ...query, type: "VENDOR" }).sort({ _id: -1 }).lean(),
+        customerDb
+            .find({ ...query, type: { $in: ["VENDOR", "BOTH"] } })
+            .sort({ _id: -1 })
+            .lean(),
         vendorDb.find(query).sort({ _id: -1 }).lean(),
     ]);
 

@@ -9,7 +9,7 @@ const coustomerSchema = new mongoose.Schema(
         },
         type: {
             type: String,
-            enum: ["CUSTOMER", "VENDOR"],
+            enum: ["CUSTOMER", "VENDOR", "BOTH"],
             default: "CUSTOMER",
         },
         contactPerson: {
@@ -105,6 +105,11 @@ const coustomerSchema = new mongoose.Schema(
         advanceAmount: {
             type: Number,
             deafult: 0,
+        },
+        openingBalanceType: {
+            type: String,
+            enum: ["receive", "pay"],
+            default: "receive",
         },
     },
     { timestamps: true }

@@ -28,8 +28,8 @@ export const APP_SIDEBAR = [
         label: "Sale",
         icon: "ShoppingOutlined",
         children: [
-            { key: "invoices", label: "Sale Invoices", path: "invoices" },
             { key: "quotations", label: "Estimate/Quotation", path: "quotations" },
+            { key: "invoices", label: "Sale Invoices", path: "invoices" },
             { key: "cashinvoices", label: "Cash Invoice", path: "cashinvoices" },
             { key: "paymentsreceived", label: "Payment-In", path: "paymentsreceived" },
             { key: "workorders", label: "Sale Order", path: "workorders" },

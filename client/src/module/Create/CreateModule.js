@@ -18,14 +18,14 @@ import WorkOrderForm from "Forms/App/WorkOder";
 import SubUserForm from "Forms/App/UserForm";
 import CashInvoice from "Forms/App/CashInvoice";
 
-const CoustomFormItem = ({ entity, form, isModal, isUpdate ,tenantDefaults}) => {
+const CoustomFormItem = ({ entity, form, isModal, isUpdate ,tenantDefaults, prefillName}) => {
   // const { entity: entityFromRouter } = useParams();
   let componentToRender = <NotFound />;
   // const entity = entityOfForm || entityFromRouter;
 
   switch (entity) {
     case "customers":
-      componentToRender = <CoustomerItem form={form} isModal={isModal} />;
+      componentToRender = <CoustomerItem form={form} isModal={isModal} prefillName={prefillName} />;
       break;
     case "quotations":
       componentToRender = <QuotesFormItems form={form}  entity={entity} tenantDefaults ={tenantDefaults}/>;

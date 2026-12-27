@@ -15,6 +15,9 @@ const QuotationForm = ({ form, entity }) => {
     useEffect(() => {
         const customer = form.getFieldValue("customer");
         setCustomerSelected(!!customer);
+        if (!form.getFieldValue("type")) {
+            form.setFieldsValue({ type: "INVOICE" });
+        }
     }, [form.getFieldValue("customer")]);
 
     const handleSameAsBillingChange = (e) => {
@@ -116,7 +119,7 @@ const QuotationForm = ({ form, entity }) => {
         <div>
             {/* CUSTOMER SELECTION */}
             <FormItemCol
-                label="Select Customer"
+                label="Party"
                 name="customer"
                 labelAlign="left"
                 labelCol={{ span: 8 }}
@@ -133,11 +136,17 @@ const QuotationForm = ({ form, entity }) => {
             <FormItemCol name={"billingAddress"} hidden />
             <FormItemCol name={"shippingAddress"} hidden />
             {customerSelected && (
-                <>
-                   <AddressComponent  id={form.getFieldValue("customer")}  entity={"customers"} form={form}
-                   key={customerSelected?.id || customerSelected?.name} />
-               
-                </>
+                <div className="party-address-wrap">
+                   <AddressComponent
+                        id={
+                            typeof form.getFieldValue("customer") === "object"
+                                ? form.getFieldValue("customer")?._id
+                                : form.getFieldValue("customer")
+                        }
+                        entity={"customers"}
+                        form={form}
+                   />
+                </div>
             )}
 
             {/* INVOICE INFO */}
@@ -157,25 +166,9 @@ const QuotationForm = ({ form, entity }) => {
             />
 
             <FormItemCol
-                labelAlign="left"
-                required={true}
-                name={'type'}
-                labelCol={{ span: 8 }}
-                rules={[
-                    {
-                        required: "true",
-                        message: "Plese Select Type",
-                    },
-                ]}
-                label={"TYPE"}
-                type={"selectcomponent"}
-                width={"30vw"}
-                fieldName={"type"}
-                entity={entity}
-                form={form}
-                options={
-                    [{ label: "INVOICE", value: "INVOICE" }]
-                }
+                name={"type"}
+                hidden={true}
+                preFillValue={form.getFieldValue("type") || "INVOICE"}
             />
             <FormItemCol
                 label={"Invoice Date"}

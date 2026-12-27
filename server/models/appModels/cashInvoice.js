@@ -109,6 +109,10 @@ const invoiceSchema = new mongoose.Schema(
                 qty: {
                     type: Number,
                 },
+                unit: {
+                    type: String,
+                    default: "NONE",
+                },
                 taxAmount: {
                     type: Number,
                 },

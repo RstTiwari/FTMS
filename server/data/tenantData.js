@@ -27,8 +27,8 @@ const tenantSpecificData = {
             icon: "ShoppingOutlined",
             status: true,
             children: [
-                { key: "invoices", label: "Sale Invoices", status: true },
                 { key: "quotations", label: "Estimate/Quotation", status: true },
+                { key: "invoices", label: "Sale Invoices", status: true },
                 { key: "cashinvoices", label: "Cash Invoice", status: true },
                 { key: "paymentsreceived", label: "Payment-In", status: true },
                 { key: "workorders", label: "Sale Order", status: true },
@@ -102,10 +102,11 @@ const tenantSpecificData = {
         { label: "CODE", value: "code" },
         { label: "IMAGE", value: "image" },
         { label: "HSN", value: "hsnCode" },
+        { label: "UNIT", value: "unit" },
         { label: "GST%", value: "gstPercent" },
-        { label: "DIS%", value: "discountPercent" },
+        { label: "DISCOUNT", value: "discountPercent" },
         { label: "DIS AMT", value: "discountAmount" },
-        { label: "TAX AMT", value: "taxAmount" },
+        { label: "TAX", value: "taxAmount" },
     ],
 };
 

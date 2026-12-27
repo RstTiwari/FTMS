@@ -122,6 +122,8 @@ router.post(
   appRoutes.updateListColumnPreferences
 );
 router.get("/getLedger", authMethod.isValidAuthtoken, appRoutes.getLeadger);
+router.get("/getPartyDetails", authMethod.isValidAuthtoken, appRoutes.getPartyDetails);
+router.get("/getPartyDirectory", authMethod.isValidAuthtoken, appRoutes.getPartyDirectory);
 router.post("/script", appRoutes.script);
 router.get("/search", authMethod.isValidAuthtoken,appRoutes.search);
 router.get("/sidebar", authMethod.isValidAuthtoken, appRoutes.sidebar);

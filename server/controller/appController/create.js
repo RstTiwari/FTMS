@@ -16,7 +16,22 @@ const create = async (req, res, next) => {
 
         values["tenantId"] = tenantId;
         if (entity === "customers" && !values.type) values.type = "CUSTOMER";
-        if (entity === "vendors") values.type = "VENDOR";
+        if (entity === "customers" && !values.openingBalanceType) {
+            values.openingBalanceType =
+                values.type === "VENDOR" ? "pay" : "receive";
+        }
+        if (entity === "invoices" && !values.type) values.type = "INVOICE";
+        if (entity === "vendors") values.type = values.type || "VENDOR";
+        if (entity === "products" && !values.code) delete values.code;
+        if (entity === "products" && Array.isArray(values.components)) {
+            values.components = values.components
+                .map((row) => ({
+                    label: row.label || "",
+                    qty: row.qty,
+                    product: row.product?._id || row.product,
+                }))
+                .filter((row) => row.product && row.qty);
+        }
         if (entity === "customers" || entity === "vendors") {
             normalizePartyValues(values);
         }

@@ -80,6 +80,11 @@ const statusCell = (entity, record, details, handlers) => {
 const COLUMN_RENDERERS = {
     customers: {
         name: (r, d) => party(r.name, d),
+        balance: (r) => (
+            <span className={Number(r.balance) < 0 ? "party-amount-pay" : "party-amount-receive"}>
+                {money(Math.abs(Number(r.balance) || 0))}
+            </span>
+        ),
         type: (r, d) => text(r.type || "CUSTOMER", d),
         contactPerson: (r, d) => text(r.contactPerson, d),
         phone: (r, d) => text(r.phone, d),
@@ -267,6 +272,7 @@ const AMOUNT_KEYS = new Set([
     "purchaseRate",
     "paymentReceived",
     "advanceAmount",
+    "balance",
 ]);
 
 export const buildListColumns = ({
@@ -330,7 +336,7 @@ export const buildListColumns = ({
                 renderers[col.key](record, details, entity, handlers),
         }));
 
-    if (!details) {
+    if (!details && entity !== "customers") {
         dataColumns.push({
             title: <span className="list-col-title">Actions</span>,
             dataIndex: "operation",

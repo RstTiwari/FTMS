@@ -33,7 +33,7 @@ const PaymentForm = ({ form, initialValue = {}, isUpdate,entity }) => {
             <Row>
                 <Col span={24}>
                     <FormItemCol
-                        label="Select Customer"
+                        label="Party"
                         name="customer"
                         required={true}
                         labelCol={{ span: 12 }}

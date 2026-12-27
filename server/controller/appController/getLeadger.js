@@ -1,4 +1,6 @@
 import checkDbForEntity from "../../Helper/databaseSelector.js";
+import { resolvePeriodRange } from "../../Helper/periodRange.js";
+import { buildBothPartyLedger } from "../../Helper/partyLedger.js";
 
 const getLeadger = async (req, res, next) => {
 
@@ -9,28 +11,27 @@ const getLeadger = async (req, res, next) => {
             type,
             startOfPeriod,
             endOfPeriod,
+            period,
         } = req.query;
 
         const tenantId = req.tenantId;
 
-        if (
-            !tenantId ||
-            !id ||
-            !type ||
-            !startOfPeriod ||
-            !endOfPeriod
-        ) {
+        if (!tenantId || !id || !type) {
             return res.status(400).json({
                 success: 0,
                 message: "Missing required query parameters.",
             });
         }
 
-        const start = new Date(startOfPeriod);
-        const end = new Date(endOfPeriod);
+        const range = resolvePeriodRange(period, startOfPeriod, endOfPeriod);
+        const start = range.start;
+        const end = range.end;
 
-        const isCustomer =
-            type === "customers";
+        const partyLookupDb = checkDbForEntity("customers");
+        const partyRecord = await partyLookupDb.findOne({ _id: id, tenantId }).lean();
+        const partyKind = partyRecord?.type || (type === "vendors" ? "VENDOR" : "CUSTOMER");
+        const isBoth = partyKind === "BOTH";
+        const isCustomer = !isBoth && partyKind !== "VENDOR" && type !== "vendors";
 
         // =====================================
         // DATABASES
@@ -73,14 +74,31 @@ const getLeadger = async (req, res, next) => {
         // =====================================
 
         const partyData =
-            await partyDb.findOne({
+            partyRecord ||
+            (await partyDb.findOne({
                 _id: id,
-            });
+            }));
 
         const organization =
             await tenantDb.findOne({
                 _id: tenantId,
             });
+
+        if (isBoth && partyRecord) {
+            const result = await buildBothPartyLedger({
+                tenantId,
+                party: partyRecord,
+                organization,
+                start,
+                end,
+                period,
+            });
+            return res.json({
+                success: 1,
+                message: "Fetched Ledger Successfully",
+                result,
+            });
+        }
 
         // =====================================
         // OPENING ENTRIES
@@ -414,9 +432,11 @@ const getLeadger = async (req, res, next) => {
 
                 organization,
 
-                startOfPeriod,
+                startOfPeriod: start,
 
-                endOfPeriod,
+                endOfPeriod: end,
+
+                period: period || null,
 
                 openingBalance:
                     openingNet,

@@ -31,7 +31,7 @@
                 >
 
                     <Panel
-                        header="Terms and Conditions"
+                        header="ADD TERMS & CONDITIONS"
                         key="1"
                     >
 

@@ -40,6 +40,7 @@ import {
     canWriteEntity,
     visibleTransactions,
 } from "Helper/roleAccess";
+import PartyWorkspace from "pages/Details/Customer/PartyWorkspace";
 
 const DetailsLayout = () => {
     const { tenantId, entity, id, pageNo, pageSize } = useParams();
@@ -47,6 +48,8 @@ const DetailsLayout = () => {
     const profile = cookies.profile;
 
     const [selectedRowKey, setSelectedRowKey] = useState(null);
+    const [selectedPartyId, setSelectedPartyId] = useState(null);
+    const [partyRefreshKey, setPartyRefreshKey] = useState(0);
     const [details, setDetails] = useState(false);
 
     const [selectedStatus, setSelectedStatus] = useState("");
@@ -248,6 +251,7 @@ const DetailsLayout = () => {
 
     useEffect(() => {
         setSelectedStatus("");
+        setSelectedPartyId(null);
     }, [location.pathname]);
 
     useEffect(() => {
@@ -295,6 +299,48 @@ const DetailsLayout = () => {
     };
 
     if (!canOpen) return null;
+
+    if (entity === "customers") {
+        return (
+            <div className="erp-list-page">
+                <div className="vyapar-list-top">
+                    <h2 className="erp-list-title">Parties</h2>
+                    {canCreate && (
+                        <button
+                            type="button"
+                            className="vyapar-add-btn"
+                            onClick={openNewModal}
+                        >
+                            + {getAddLabel(entity)}
+                        </button>
+                    )}
+                </div>
+                <PartyWorkspace
+                    partyId={selectedPartyId}
+                    onSelectParty={setSelectedPartyId}
+                    refreshKey={partyRefreshKey}
+                />
+                <CustomDialog
+                    entity={entity}
+                    show={show}
+                    setShow={setShow}
+                    children={
+                        <CustomForm
+                            key={formKey}
+                            entityOfModal={entity}
+                            closeModal={(reload) => {
+                                setShow(false);
+                                if (reload) {
+                                    fetchData();
+                                    setPartyRefreshKey((value) => value + 1);
+                                }
+                            }}
+                        />
+                    }
+                />
+            </div>
+        );
+    }
 
     return (
         <Row className="erp-list-page">
@@ -431,7 +477,13 @@ const DetailsLayout = () => {
                     </div>
                 )}
 
-                <div className="vyapar-table-tools">
+                <div
+                    className={`vyapar-table-tools${
+                        !showDateFilter && !showSummary
+                            ? " vyapar-table-tools--spaced"
+                            : ""
+                    }`}
+                >
                     {!details && (
                         <ListColumnPicker
                             columns={columnOptions}

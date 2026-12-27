@@ -19,6 +19,15 @@ const update = async (req, res, next) => {
         if (entity === "customers" || entity === "vendors") {
             normalizePartyValues(values);
         }
+        if (entity === "products" && Array.isArray(values.components)) {
+            values.components = values.components
+                .map((row) => ({
+                    label: row.label || "",
+                    qty: row.qty,
+                    product: row.product?._id || row.product,
+                }))
+                .filter((row) => row.product && row.qty);
+        }
 
         // Now let compare the data in both coming existing
         console.log(values,database)

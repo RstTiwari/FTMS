@@ -11,8 +11,10 @@ import {
     InputNumber,
     Image,
     Tooltip,
+    Checkbox,
+    Popover,
 } from "antd";
-import { PlusOutlined, DeleteOutlined } from "@ant-design/icons";
+import { PlusOutlined, DeleteOutlined, SettingOutlined } from "@ant-design/icons";
 import FormItemCol from "components/Comman/FormItemCol";
 import Taglabel from "components/Comman/Taglabel";
 import CustomModel from "components/CustomProductSelect";
@@ -21,10 +23,12 @@ import { useParams } from "react-router-dom";
 import { useAuth } from "state/AuthProvider";
 import NotificationHandler from "EventHandler/NotificationHandler";
 import CoustomButton from "components/Comman/CoustomButton";
+import { getFormLayoutSettings } from "Helper/formLayoutConfig";
 
 const CustomFormTableList = ({ form }) => {
     const { entity, tenantId } = useParams();
     const { appApiCall } = useAuth();
+    const unitOptions = getFormLayoutSettings(tenantId).unitOptions;
     const calculateDiscount = (discountPercent, rate) => {
         let discoumntAmount = Math.floor((rate * discountPercent) / 100);
         return Math.ceil(rate - discoumntAmount);
@@ -61,6 +65,8 @@ const CustomFormTableList = ({ form }) => {
             temObj.finalAmount = temObj.discountAmount * temObj.qty;
         } else if (filedName === "hsnCode") {
             temObj.hsnCode = value;
+        } else if (filedName === "unit") {
+            temObj.unit = value;
         } else if (filedName === "qty") {
             temObj.qty = value;
             temObj.taxAmount = calculateTaxAmount(
@@ -255,6 +261,16 @@ const CustomFormTableList = ({ form }) => {
     // State to store selected columns
     const [selectedColumns, setSelectedColumns] = useState([]);
     const [columnOptions, setColumnOptions] = useState([]);
+    const [draftColumns, setDraftColumns] = useState([]);
+    const [columnPickerOpen, setColumnPickerOpen] = useState(false);
+    const INITIAL_OPTIONAL_COLUMNS = ["unit", "discountPercent", "gstPercent", "taxAmount"];
+    const LOCKED_ITEM_COLUMNS = [
+        { value: "index", label: "#" },
+        { value: "item", label: "ITEM" },
+        { value: "qty", label: "QTY" },
+        { value: "rate", label: "PRICE/UNIT" },
+        { value: "amount", label: "AMOUNT" },
+    ];
 
     const renderColumnHeader = (columnKey, label, spanValue, tooltip) => {
         return selectedColumns.includes(columnKey) ? (
@@ -380,11 +396,12 @@ const CustomFormTableList = ({ form }) => {
             { entity, tenantId }
         );
         if (response.success) {
-            setColumnOptions(response.result);
-            let selected = response.result.filter((ele) => ele.status === true);
+            const optional = (response.result || []).filter((ele) => ele?.value);
+            setColumnOptions(optional);
+            let selected = optional.filter((ele) => ele.status === true);
             const values = selected.map((ele) => ele.value);
-            // Update the state with the extracted values
-            setSelectedColumns(values);
+            const next = values.length ? values : INITIAL_OPTIONAL_COLUMNS;
+            setSelectedColumns(next);
         }
     };
     // Options for optional columns
@@ -502,559 +519,368 @@ const CustomFormTableList = ({ form }) => {
     }, []);
 
 
-    return (
-        <>
-            <Divider dashed />
-            <Row
-                justify="space-between"
-                align="middle"
-                style={{
-                    marginBottom: "10px",
-                    top: 0,
-                    background: "#fff",
-                    zIndex: 1,
-                    position: "relative",
-                }}
-            >
-                <Col flex="auto" style={{ textAlign: "center" }}>
-                    <Taglabel text={"ITEM TABLE"} weight={1000} />
-                </Col>
+    const showCol = (key) => selectedColumns.includes(key);
+    const columnLabels = {
+        code: "CODE",
+        image: "IMAGE",
+        hsnCode: "HSN",
+        gstPercent: "TAX",
+        discountPercent: "DISCOUNT",
+        discountAmount: "DIS AMT",
+        taxAmount: "TAX AMT",
+        unit: "UNIT",
+    };
 
-                <Col
-                    flex="none"
-                    style={{ position: "absolute", right: "20px" }}
-                >
-                    <Row>
-                        <Taglabel text={"Optional Columns"} />
-                    </Row>
-                    <Row>
-                        <Select
-                            mode="multiple"
-                            maxTagCount={0}
-                            options={columnOptions}
-                            value={selectedColumns}
-                            style={{ width: "10vw" }}
-                            onSelect={handleSelect}
-                            onDeselect={handleDeSelect}
-                            onClick={getColumnPre}
-                            loading={columnOptions.length > 0 ? false : true}
-                        />
-                    </Row>
-                </Col>
-            </Row>
+    const applyDraftColumns = async (nextColumns) => {
+        const optionalKeys = (columnOptions || []).map((col) => col.value);
+        for (const key of optionalKeys) {
+            await updateColumnStatus(key, nextColumns.includes(key));
+        }
+        const removed = selectedColumns.filter((key) => !nextColumns.includes(key));
+        const items = form.getFieldValue("items") || [];
+        if (removed.includes("discountPercent")) {
+            form.setFieldsValue({
+                items: items.map((item) => ({
+                    ...item,
+                    discountPercent: 0,
+                    discountAmount: 0,
+                    taxAmount: calculateTaxAmount(item.gstPercent, item.rate, item.qty),
+                    finalAmount: item.qty * item.rate,
+                })),
+            });
+        }
+        if (removed.includes("gstPercent")) {
+            form.setFieldsValue({
+                items: (form.getFieldValue("items") || []).map((item) => ({
+                    ...item,
+                    gstPercent: 0,
+                    taxAmount: 0,
+                })),
+                taxAmount: 0,
+                taxValues: [],
+            });
+        }
+        setSelectedColumns(nextColumns);
+        setDraftColumns(nextColumns);
+        setColumnPickerOpen(false);
+    };
 
-            <div
-                style={{
-                    position: "relative",
-                    border: "2px solid #bfbfbb",
-                    marginBottom: "30px",
-                    marginTop: "20px",
-                    overflow: "scroll",
-                }}
-            >
-                <div
-                    style={{
-                        overflow: "auto",
-                    }}
-                >
-                    <Row
-                        style={{
-                            position: "relative",
-                            border: "1px solid #bfbfbb",
-                        }}
-                    >
-                        {/* Dynamically render optional columns based on selection */}
-                        {renderColumnHeader("code", "ITEM CODE", 2)}
-                        <Col
-                            className="gutter-row"
-                            span={dynamicSpan.itemDetails}
-                            style={{
-                                borderRight: "1px solid #bfbfbb",
-                                textAlign: "center",
-                            }}
+    const columnPicker = (
+        <Popover
+            trigger="click"
+            placement="bottomRight"
+            zIndex={2100}
+            getPopupContainer={() => document.body}
+            open={columnPickerOpen}
+            onOpenChange={(nextOpen) => {
+                setColumnPickerOpen(nextOpen);
+                if (nextOpen) {
+                    setDraftColumns(selectedColumns);
+                    getColumnPre();
+                }
+            }}
+            content={
+                <div className="vyapar-item-columns">
+                    {LOCKED_ITEM_COLUMNS.map((col) => (
+                        <label key={col.value}>
+                            <Checkbox checked disabled />
+                            <span>{col.label}</span>
+                            <em>Required</em>
+                        </label>
+                    ))}
+                    {(columnOptions || []).map((col) => (
+                        <label key={col.value}>
+                            <Checkbox
+                                checked={draftColumns.includes(col.value)}
+                                onChange={(event) =>
+                                    setDraftColumns((prev) =>
+                                        event.target.checked
+                                            ? [...prev, col.value]
+                                            : prev.filter((item) => item !== col.value)
+                                    )
+                                }
+                            />
+                            <span>{columnLabels[col.value] || col.label}</span>
+                        </label>
+                    ))}
+                    <div className="vyapar-item-columns__actions">
+                        <Button size="small" onClick={() => applyDraftColumns(INITIAL_OPTIONAL_COLUMNS)}>
+                            Reset
+                        </Button>
+                        <Button
+                            type="primary"
+                            size="small"
+                            onClick={() => applyDraftColumns(draftColumns)}
                         >
-                            <Taglabel text="ITEM DETAILS" />
-                        </Col>
-                        {renderColumnHeader("image", "IMAGE", 2)}
-                        {renderColumnHeader("hsnCode", "HSN", 2)}
-                        <Col
-                            className="gutter-row"
-                            span={dynamicSpan.qty}
-                            style={{
-                                borderRight: "1px solid #bfbfbb",
-                                textAlign: "center",
-                            }}
-                        >
-                            <Taglabel text="QTY" />
-                        </Col>
-                        <Col
-                            className="gutter-row"
-                            span={dynamicSpan.rate}
-                            style={{
-                                borderRight: "1px solid #bfbfbb",
-                                textAlign: "center",
-                            }}
-                        >
-                            <Taglabel text="RATE" />
-                        </Col>
-                        {renderColumnHeader("discountPercent", "DIS%", 2)}
-                        {renderColumnHeader("discountAmount", "Best Offer", 2)}
-                        {renderColumnHeader("gstPercent", "GST%", 2)}
-
-                        {renderColumnHeader(
-                            "taxAmount",
-                            "TAX AMT",
-                            2,
-                            "TAX AMOUNT CALCULATED BASED ON RATE AND GST%"
-                        )}
-
-                        <Col
-                            className="gutter-row"
-                            span={dynamicSpan.totalBeforeTax}
-                            style={{
-                                textAlign: "center",
-                            }}
-                        >
-                            <Taglabel text="TOTAL AMT" />
-
-                            {/* Tooltip with * sign */}
-                            <Tooltip title="TOTAL AMOUNT BEFORE TAX ">
-                                <span
-                                    style={{
-                                        cursor: "pointer",
-                                        color: "red   ",
-                                        fontSize: "1rem",
-                                    }}
-                                >
-                                    {" "}
-                                    *
-                                </span>
-                            </Tooltip>
-                        </Col>
-                    </Row>
+                            Apply
+                        </Button>
+                    </div>
                 </div>
-                <Form.List
-                    name={"items"}
-                    initialValue={[
-                        {
-                            finalAmount: 0,
-                            qty: 1,
-                            rate: 0,
-                            gstPercent: 0,
-                            finalAmount: 0,
-                            description: "",
-                            gstType: "EXMEPT"
-                        },
-                    ]}
-                >
-                    {(subFields, subOpt) => (
-                        <div>
-                            <div
-                                style={{
-                                    overflowX: "auto",
-                                    overflow: "auto",
-                                }}
-                            >
-                                {subFields.map(
-                                    ({ key, name, ...restField }) => (
-                                        <Row
-                                            key={key}
-                                            align="middle"
-                                            style={{
-                                                marginTop: "5px",
-                                            }}
-                                        >
-                                            {renderColumnValue(
-                                                "code",
-                                                <CustomModel
-                                                    entity={"products"}
-                                                    fieldName={"code"}
-                                                    updateInForm={(value, options) => {
-                                                        handleItemsUpdate(
-                                                            value,
-                                                            "code",
-                                                            name, options
-                                                        );
-                                                    }}
-                                                    preFillValue={
-                                                        form.getFieldValue(
-                                                            "items"
-                                                        )?.[name]?.code
-                                                    }
-                                                    width={"100%"}
-                                                    form={form}
-                                                />,
-                                                2,
-                                                name,
-                                                restField
+            }
+        >
+            <button type="button" className="vyapar-item-table__gear">
+                <SettingOutlined />
+            </button>
+        </Popover>
+    );
+
+    return (
+        <div className="vyapar-item-table">
+            <div className="vyapar-item-table__scroll">
+                <table className="vyapar-item-table__grid">
+                    <thead>
+                        <tr>
+                            <th className="vyapar-item-table__index">#</th>
+                            {showCol("code") && <th>ITEM CODE</th>}
+                            <th className="vyapar-item-table__item">ITEM</th>
+                            {showCol("image") && <th>IMAGE</th>}
+                            {showCol("hsnCode") && <th>HSN</th>}
+                            <th>QTY</th>
+                            {showCol("unit") && <th>UNIT</th>}
+                            <th>PRICE/UNIT</th>
+                            {showCol("discountPercent") && <th>DISCOUNT</th>}
+                            {showCol("discountAmount") && <th>DIS AMT</th>}
+                            {showCol("gstPercent") && <th>TAX</th>}
+                            {showCol("taxAmount") && (
+                                <th>
+                                    TAX AMT
+                                    <Tooltip title="TAX AMOUNT CALCULATED BASED ON RATE AND GST%">
+                                        <span className="vyapar-item-table__hint"> *</span>
+                                    </Tooltip>
+                                </th>
+                            )}
+                            <th>
+                                AMOUNT
+                                <Tooltip title="TOTAL AMOUNT BEFORE TAX">
+                                    <span className="vyapar-item-table__hint"> *</span>
+                                </Tooltip>
+                            </th>
+                            <th className="vyapar-item-table__gear-cell">{columnPicker}</th>
+                        </tr>
+                    </thead>
+                    <Form.List
+                        name={"items"}
+                        initialValue={[
+                            {
+                                finalAmount: 0,
+                                qty: 1,
+                                unit: "",
+                                rate: 0,
+                                gstPercent: 0,
+                                description: "",
+                                gstType: "EXMEPT",
+                            },
+                        ]}
+                    >
+                        {(subFields, subOpt) => (
+                            <>
+                                <tbody>
+                                    {subFields.map(({ key, name, ...restField }) => (
+                                        <tr key={key}>
+                                            <td className="vyapar-item-table__index">{name + 1}</td>
+                                            {showCol("code") && (
+                                                <td>
+                                                    <Form.Item {...restField} name={[name, "code"]}>
+                                                        <CustomModel
+                                                            entity={"products"}
+                                                            fieldName={"code"}
+                                                            updateInForm={(value, options) => {
+                                                                handleItemsUpdate(value, "code", name, options);
+                                                            }}
+                                                            preFillValue={form.getFieldValue("items")?.[name]?.code}
+                                                            width={"100%"}
+                                                            form={form}
+                                                        />
+                                                    </Form.Item>
+                                                </td>
                                             )}
-                                            <Col
-                                                className="gutter-row"
-                                                span={dynamicSpan.itemDetails}
-                                                style={{
-                                                    textAlign: "center",
-                                                }}
-                                            >
+                                            <td className="vyapar-item-table__item">
                                                 <Form.Item
                                                     {...restField}
                                                     name={[name, "description"]}
                                                     rules={[
                                                         {
                                                             required: true,
-                                                            message:
-                                                                "Please Select the description",
+                                                            message: "Please Select the description",
                                                         },
                                                     ]}
                                                 >
                                                     <CustomModel
                                                         entity={"products"}
                                                         fieldName={"name"}
-                                                        updateInForm={(
-                                                            value, options
-                                                        ) => {
-                                                            handleItemsUpdate(
-                                                                value,
-                                                                "description",
-                                                                name, options
-                                                            );
+                                                        updateInForm={(value, options) => {
+                                                            handleItemsUpdate(value, "description", name, options);
                                                         }}
-                                                        preFillValue={
-                                                            form.getFieldValue(
-                                                                "items"
-                                                            )?.[name]
-                                                                ?.description
-                                                        }
+                                                        preFillValue={form.getFieldValue("items")?.[name]?.description}
                                                         form={form}
                                                         row={name}
-
                                                     />
                                                 </Form.Item>
-                                            </Col>
-                                            {renderColumnValue(
-                                                "image",
-
-                                                form.getFieldValue("items")?.[
-                                                    name
-                                                ]?.image ? (
-                                                    <Image
-                                                        width={"100%"}
-                                                        height={10}
-                                                        src={
-                                                            form.getFieldValue(
-                                                                "items"
-                                                            )?.[name]?.image
-                                                        }
-                                                        visible={false}
-                                                    />
-                                                ) : (
-                                                    <Input
-                                                        placeholder="No Image"
-                                                        onPressEnter={(e) => {
-                                                            e.preventDefault();
-                                                        }}
-                                                    />
-                                                ),
-
-                                                2,
-                                                name,
-                                                restField
+                                            </td>
+                                            {showCol("image") && (
+                                                <td>
+                                                    {form.getFieldValue("items")?.[name]?.image ? (
+                                                        <Image
+                                                            width={36}
+                                                            src={form.getFieldValue("items")?.[name]?.image}
+                                                        />
+                                                    ) : (
+                                                        <Input placeholder="No Image" />
+                                                    )}
+                                                </td>
                                             )}
-                                            {renderColumnValue(
-                                                "hsnCode",
-                                                <Input
-                                                    style={{
-                                                        width: "100%",
-                                                    }}
-                                                    onChange={(event) =>
-                                                        handleItemsUpdate(
-                                                            event.target.value,
-                                                            "hsnCode",
-                                                            name
-                                                        )
-                                                    }
-                                                    preFillValue={
-                                                        form.getFieldValue(
-                                                            "items"
-                                                        )?.[name]?.hsnCode
-                                                    }
-                                                />,
-                                                2,
-                                                name,
-                                                restField
+                                            {showCol("hsnCode") && (
+                                                <td>
+                                                    <Form.Item {...restField} name={[name, "hsnCode"]}>
+                                                        <Input
+                                                            onChange={(event) =>
+                                                                handleItemsUpdate(event.target.value, "hsnCode", name)
+                                                            }
+                                                        />
+                                                    </Form.Item>
+                                                </td>
                                             )}
-
-                                            <Col
-                                                className="gutter-row"
-                                                span={dynamicSpan.qty}
-                                                style={{
-                                                    textAlign: "center",
-                                                }}
-                                            >
-                                                <Form.Item
-                                                    {...restField}
-                                                    name={[name, "qty"]}
-                                                >
+                                            <td>
+                                                <Form.Item {...restField} name={[name, "qty"]}>
                                                     <InputNumber
-                                                        style={{
-                                                            width: "100%",
-                                                        }}
-                                                        onChange={(value) =>
-                                                            handleItemsUpdate(
-                                                                value,
-                                                                "qty",
-                                                                name
-                                                            )
-                                                        }
+                                                        style={{ width: "100%" }}
+                                                        onChange={(value) => handleItemsUpdate(value, "qty", name)}
                                                         min={1}
                                                         controls={false}
-                                                        onPressEnter={(e) => {
-                                                            e.preventDefault();
-                                                        }}
                                                     />
                                                 </Form.Item>
-                                            </Col>
-                                            <Col
-                                                className="gutter-row"
-                                                span={dynamicSpan.rate}
-                                                style={{
-                                                    textAlign: "center",
-                                                }}
-                                            >
-                                                <Form.Item
-                                                    {...restField}
-                                                    name={[name, "rate"]}
-                                                >
+                                            </td>
+                                            {showCol("unit") && (
+                                            <td>
+                                                <Form.Item {...restField} name={[name, "unit"]}>
+                                                    <Select
+                                                        allowClear
+                                                        placeholder="Unit"
+                                                        options={unitOptions.map((unit) => ({
+                                                            label: unit,
+                                                            value: unit,
+                                                        }))}
+                                                        onChange={(value) => handleItemsUpdate(value, "unit", name)}
+                                                    />
+                                                </Form.Item>
+                                            </td>
+                                            )}
+                                            <td>
+                                                <Form.Item {...restField} name={[name, "rate"]}>
                                                     <InputNumber
-                                                        style={{
-                                                            width: "100%",
-                                                        }}
+                                                        style={{ width: "100%" }}
                                                         onChange={(value, options) =>
-                                                            handleItemsUpdate(
-                                                                value,
-                                                                "rate",
-                                                                name, options
-                                                            )
+                                                            handleItemsUpdate(value, "rate", name, options)
                                                         }
-                                                        onPressEnter={(e) => {
-                                                            e.preventDefault();
-                                                        }}
                                                         controls={false}
                                                     />
                                                 </Form.Item>
-                                            </Col>
-                                            {renderColumnValue(
-                                                "discountPercent",
-                                                <InputNumber
-                                                    onChange={(value) =>
-                                                        handleItemsUpdate(
-                                                            value,
-                                                            "discountPercent",
-                                                            name
-                                                        )
-                                                    }
-                                                    min={false}
-                                                    controls={false}
-                                                    width="100%"
-                                                    style={{
-                                                        width: "100%",
-                                                        textAlign: "center",
-                                                    }}
-                                                    preFillValue={
-                                                        form.getFieldValue(
-                                                            "items"
-                                                        )?.[name]
-                                                            ?.discountPercent
-                                                    }
-                                                    onPressEnter={(e) => {
-                                                        e.preventDefault();
-                                                    }}
-                                                />,
-                                                2,
-                                                name,
-                                                restField
+                                            </td>
+                                            {showCol("discountPercent") && (
+                                                <td>
+                                                    <Form.Item {...restField} name={[name, "discountPercent"]}>
+                                                        <InputNumber
+                                                            style={{ width: "100%" }}
+                                                            onChange={(value) =>
+                                                                handleItemsUpdate(value, "discountPercent", name)
+                                                            }
+                                                            controls={false}
+                                                        />
+                                                    </Form.Item>
+                                                </td>
                                             )}
-
-                                            {renderColumnValue(
-                                                "discountAmount",
-                                                <InputNumber
-                                                    updateInForm={(value, options) =>
-                                                        handleItemsUpdate(
-                                                            value,
-                                                            "discountAmount",
-                                                            name, options
-                                                        )
-                                                    }
-                                                    min={false}
-                                                    controls={false}
-                                                    disabled
-                                                    readOnly={true}
-                                                    width="100%"
-                                                    style={{
-                                                        width: "100%",
-                                                        textAlign: "center",
-                                                    }}
-                                                    preFillValue={
-                                                        form.getFieldValue(
-                                                            "items"
-                                                        )?.[name]
-                                                            ?.discountAmount
-                                                    }
-                                                    onPressEnter={(e) => {
-                                                        e.preventDefault();
-                                                    }}
-                                                />,
-                                                2,
-                                                name,
-                                                restField
+                                            {showCol("discountAmount") && (
+                                                <td>
+                                                    <Form.Item {...restField} name={[name, "discountAmount"]}>
+                                                        <InputNumber
+                                                            style={{ width: "100%" }}
+                                                            disabled
+                                                            controls={false}
+                                                        />
+                                                    </Form.Item>
+                                                </td>
                                             )}
-
-                                            {
-                                                renderColumnValue(
-                                                    "gstPercent",
-
-
-                                                    <TaxPercent
-                                                        updateInForm={(value, options) =>
-                                                            handleItemsUpdate(
-                                                                value,
-                                                                "gstPercent",
-                                                                name, options
-                                                            )
-                                                        }
-                                                        min={false}
-                                                        controls={false}
-                                                        width="100%"
-                                                        style={{
-                                                            width: "100%",
-                                                            textAlign: "center",
-                                                        }}
-                                                        preFillValue={
-                                                            `${form.getFieldValue(
-                                                                "items"
-                                                            )?.[name]
-                                                                ?.gstType}@${form.getFieldValue(
-                                                                    "items"
-                                                                )?.[name]
-                                                                    ?.gstPercent}`
-                                                        }
-                                                        onPressEnter={(e) => {
-                                                            e.preventDefault();
-                                                        }}
-                                                    />
-                                                    ,
-                                                    2,
-                                                    name,
-                                                    restField
-                                                )
-                                            }
-                                            {renderColumnValue(
-                                                "taxAmount",
-                                                <InputNumber
-                                                    updateInForm={(value, options) =>
-                                                        handleItemsUpdate(
-                                                            value,
-                                                            "taxAmount",
-                                                            name, options
-                                                        )
-                                                    }
-                                                    min={false}
-                                                    controls={false}
-                                                    disabled
-                                                    readOnly={true}
-                                                    width="100%"
-                                                    style={{
-                                                        width: "100%",
-                                                        textAlign: "center",
-                                                    }}
-                                                    preFillValue={
-                                                        form.getFieldValue(
-                                                            "items"
-                                                        )?.[name]?.taxAmount
-                                                    }
-                                                />,
-                                                2,
-                                                name,
-                                                restField
+                                            {showCol("gstPercent") && (
+                                                <td>
+                                                    <Form.Item {...restField} name={[name, "gstPercent"]}>
+                                                        <TaxPercent
+                                                            updateInForm={(value, options) =>
+                                                                handleItemsUpdate(value, "gstPercent", name, options)
+                                                            }
+                                                            preFillValue={`${form.getFieldValue("items")?.[name]?.gstType}@${form.getFieldValue("items")?.[name]?.gstPercent}`}
+                                                        />
+                                                    </Form.Item>
+                                                </td>
                                             )}
-
-                                            <Col
-                                                className="gutter-row"
-                                                span={
-                                                    dynamicSpan.totalBeforeTax
-                                                }
-                                                style={{
-                                                    textAlign: "center",
-                                                }}
-                                            >
-                                                <Form.Item
-                                                    {...restField}
-                                                    name={[name, "finalAmount"]}
-                                                >
+                                            {showCol("taxAmount") && (
+                                                <td>
+                                                    <Form.Item {...restField} name={[name, "taxAmount"]}>
+                                                        <InputNumber
+                                                            style={{ width: "100%" }}
+                                                            disabled
+                                                            controls={false}
+                                                        />
+                                                    </Form.Item>
+                                                </td>
+                                            )}
+                                            <td>
+                                                <Form.Item {...restField} name={[name, "finalAmount"]}>
                                                     <InputNumber
-                                                        style={{
-                                                            width: "100%",
-                                                        }}
+                                                        style={{ width: "100%" }}
                                                         disabled
                                                         className="moneyInput"
                                                         min={0}
                                                         controls={false}
-                                                        readOnly={true}
-                                                        onPressEnter={(e) => {
-                                                            e.preventDefault();
-                                                        }}
                                                     />
                                                 </Form.Item>
-                                            </Col>
-                                            <Col
-                                                className="gutter-row"
-                                                span={dynamicSpan.delete}
-                                                style={{ textAlign: "center" }}
-                                            >
-                                                <Form.Item>
-                                                    <DeleteOutlined
-                                                        style={{
-                                                            color: "red",
-                                                            cursor: "pointer",
-                                                        }}
-                                                        onClick={() => {
-                                                            handleDelete(name);
-                                                            // subOpt.remove(name);
-                                                        }}
-                                                    />
-                                                </Form.Item>
-                                            </Col>
-                                        </Row>
-                                    )
-                                )}
-                            </div>
-                            <Row justify="start">
-                                <Button
-                                    type="link"
-                                    style={{
-                                        color: "#22b378",
-                                    }}
-                                    onClick={() => {
-                                        subOpt.add({
-                                            description: "",
-                                            qty: 1,
-                                            hsnCode: "",
-                                            rate: 0,
-                                            discountPercent: 0,
-                                            gstPercent: 0,
-                                            gstType: "EXMEPT"
-                                        });
-                                    }}
-                                    details={true}
-                                    withIcon={true}
-                                >
-                                    ADD NEW ROW
-                                </Button>
-                            </Row>
-                        </div>
-                    )}
-                </Form.List>
+                                            </td>
+                                            <td className="vyapar-item-table__gear-cell">
+                                                <DeleteOutlined
+                                                    style={{ color: "red", cursor: "pointer" }}
+                                                    onClick={() => handleDelete(name)}
+                                                />
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                                <tfoot>
+                                    <tr>
+                                        <td colSpan={20}>
+                                            <div className="vyapar-item-table__footer-row">
+                                                <Button
+                                                    type="link"
+                                                    className="vyapar-item-table__add"
+                                                    onClick={() => {
+                                                        subOpt.add({
+                                                            description: "",
+                                                            qty: 1,
+                                                            unit: "",
+                                                            hsnCode: "",
+                                                            rate: 0,
+                                                            discountPercent: 0,
+                                                            gstPercent: 0,
+                                                            gstType: "EXMEPT",
+                                                        });
+                                                    }}
+                                                >
+                                                    ADD ROW
+                                                </Button>
+                                                <div className="vyapar-item-table__total">
+                                                    <span>TOTAL</span>
+                                                    <span>{form.getFieldValue("grossTotal") || 0}</span>
+                                                    <span>{form.getFieldValue("taxAmount") || 0}</span>
+                                                    <span>{form.getFieldValue("grandTotal") || 0}</span>
+                                                </div>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tfoot>
+                            </>
+                        )}
+                    </Form.List>
+                </table>
             </div>
-        </>
+        </div>
     );
 };
 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Button, Col, Divider, Form, message, Row, Modal } from "antd";
-import { CloseOutlined } from "@ant-design/icons";
+import { Button, Col, Divider, Dropdown, Form, message, Row, Modal } from "antd";
+import { CloseOutlined, DownOutlined } from "@ant-design/icons";
+import { DocumentFormContext, getFormLayoutSettings, isDocumentForm } from "Helper/formLayoutConfig";
 import { collectPartyValues } from "Forms/App/CoustomersForm";
 import { useParams } from "react-router-dom";
 import useFormActions from "Hook/useFormAction";
@@ -20,10 +21,11 @@ const CustomForm = ({
     passToModal,
     isUpdate = false,
     closeModal,
-    parentForm
+    parentForm,
+    prefillName,
 }) => {
     const { entity: entityOfForm, id } = useParams();
-    const entity = isModal ? entityOfModal : entityOfForm;
+    const entity = entityOfModal || entityOfForm;
     const { tenantId } = useParams();
 
     const { appApiCall, adminApiCall } = useAuth();
@@ -40,6 +42,7 @@ const CustomForm = ({
        const [tenantDefaults, setTenantDefaults] = useState({
             terms: [],
             specification: [],
+            formSettings: {},
         });
 
        const fetchPdfUrl = async (data) => {
@@ -87,6 +90,7 @@ const CustomForm = ({
           setTenantDefaults({
             terms: result?.terms || [],
             specification: result?.specification || [],
+            formSettings: getFormLayoutSettings(tenantId, result),
         });
         
       
@@ -98,6 +102,8 @@ const CustomForm = ({
 
     let isAdmin = entity === "user" ? true : false;
     const isParty = entity === "customers";
+    const isItem = entity === "products";
+    const isDocument = isDocumentForm(entity);
 
     const handleFormFinish = async (values) => {
         if (isParty) values = collectPartyValues(form, values);
@@ -168,7 +174,10 @@ const CustomForm = ({
 
     useEffect(() => {
         form.resetFields();
-    }, [entity]);
+        if (prefillName) {
+            form.setFieldsValue({ name: prefillName });
+        }
+    }, [entity, prefillName]);
 
     useEffect(() => {}, [form]);
     const defaultMessage = `Respected Sir/Madam,
@@ -178,11 +187,15 @@ Kindly find attached Quote for the Play Equipments/Indoor Equipments/ Soft Play 
   
 
     return (
+        <DocumentFormContext.Provider value={isDocument}>
         <Form
             name={`${entity}Form`}
             form={form}
             initialValues={{
-                message:defaultMessage
+                message:defaultMessage,
+                sub: entity === "quotations"
+                    ? getFormLayoutSettings(tenantId).quotationSub
+                    : undefined,
             }}
             onFinish={handleFormFinish}
             onFinishFailed={() => {
@@ -192,13 +205,28 @@ Kindly find attached Quote for the Play Equipments/Indoor Equipments/ Soft Play 
             onValuesChange={handleValuesChange}
             validateTrigger={unfilledField}
             requiredMark={false}
-            layout={"horizontal"}
-            className={isParty ? "party-modal" : undefined}
+            layout={isDocument ? "vertical" : "horizontal"}
+            className={
+                isParty || isItem
+                    ? "party-modal"
+                    : isDocument
+                    ? "vyapar-doc-form"
+                    : undefined
+            }
         >
-            {isParty ? (
+            {isParty || isItem ? (
                 <div className="party-modal-header">
-                    <h3>Add Party</h3>
+                    <h3>{isItem ? "Add Item" : "Add Party"}</h3>
                     <button type="button" className="party-modal-close" onClick={handleCloseModal}>
+                        <CloseOutlined />
+                    </button>
+                </div>
+            ) : isDocument ? (
+                <div className="vyapar-doc-form__header">
+                    <div className="vyapar-doc-form__title">
+                        {fetchTitleName(entity) || entity || "Document"}
+                    </div>
+                    <button type="button" onClick={handleCloseModal} aria-label="Close">
                         <CloseOutlined />
                     </button>
                 </div>
@@ -208,26 +236,6 @@ Kindly find attached Quote for the Play Equipments/Indoor Equipments/ Soft Play 
                     <h3>{`NEW ${fetchTitleName(entity)?.toUpperCase()}`}</h3>
                 </Col>
                 <Col span={12} style={{ textAlign: "right" }}>
-                    {/* {[
-                        "purchases",
-                        "invoices",
-                        "quotations",
-                        "challans",
-                        "workorders",
-                    ].includes(entity) && (
-                        <Button
-                            type="primary"
-                            style={{
-                                backgroundColor: "#22b245",
-                                cursor: "pointer",
-                                margin: "10px",
-                            }}
-                            onClick={openPreviewModal}
-                        >
-                            VIEW PDF
-                        </Button>
-                    )} */}
-
                     <Button
                         htmlType="submit"
                         type="primary"
@@ -245,18 +253,22 @@ Kindly find attached Quote for the Play Equipments/Indoor Equipments/ Soft Play 
             </Row>
             )}
 
-            <CustomFormItem key={partyFormKey} entity={entity} form={form}  isModal={isModal}  tenantDefaults ={tenantDefaults}/>
-            {isParty && (
+            <div className={isDocument ? "vyapar-doc-form__body" : undefined}>
+            <CustomFormItem key={partyFormKey} entity={entity} form={form}  isModal={isModal}  tenantDefaults ={tenantDefaults} prefillName={prefillName}/>
+            </div>
+            {(isParty || isItem) && (
                 <div className="party-modal-footer">
-                    <Button
-                        onClick={() => {
-                            keepOpenRef.current = true;
-                            form.submit();
-                        }}
-                        loading={isLoading}
-                    >
-                        Save & New
-                    </Button>
+                    {isParty && (
+                        <Button
+                            onClick={() => {
+                                keepOpenRef.current = true;
+                                form.submit();
+                            }}
+                            loading={isLoading}
+                        >
+                            Save & New
+                        </Button>
+                    )}
                     <Button
                         type="primary"
                         onClick={() => {
@@ -269,7 +281,33 @@ Kindly find attached Quote for the Play Equipments/Indoor Equipments/ Soft Play 
                     </Button>
                 </div>
             )}
+            {isDocument && (
+                <div className="vyapar-doc-form__footer">
+                    <Dropdown
+                        menu={{
+                            items: [
+                                { key: "preview", label: "Preview" },
+                                { key: "share", label: "Share" },
+                            ],
+                            onClick: () => openPreviewModal(),
+                        }}
+                    >
+                        <Button>
+                            Share <DownOutlined />
+                        </Button>
+                    </Dropdown>
+                    <Button
+                        type="primary"
+                        className="vyapar-doc-form__save"
+                        loading={isLoading}
+                        onClick={() => form.submit()}
+                    >
+                        Save
+                    </Button>
+                </div>
+            )}
         </Form>
+        </DocumentFormContext.Provider>
     );
 };
 

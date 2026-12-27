@@ -21,7 +21,7 @@ const NotesForm = ({ form, width = "35vw" }) => {
                 expandIconPosition="right"
                 style={{ backgroundColor: "#fff", marginBottom: 16 }}
             >
-                <Panel header="Notes" key="1">
+                <Panel header="Add NOTES" key="1">
                     <Form.List name="notes">
                         {(fields, { add, remove }) => (
                             <>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
-import { Form, Row, Button, Col, Modal } from "antd";
-import { CloseOutlined } from "@ant-design/icons";
+import { Form, Row, Button, Col, Modal, Dropdown } from "antd";
+import { CloseOutlined, DownOutlined } from "@ant-design/icons";
+import { DocumentFormContext, getFormLayoutSettings, isDocumentForm } from "Helper/formLayoutConfig";
 import { collectPartyValues } from "Forms/App/CoustomersForm";
 import "../App.css";
 import { useAuth } from "state/AuthProvider";
@@ -24,6 +25,7 @@ const UpdateCustomForm = ({ isModal = false, entity, id, closeModal }) => {
     const [tenantDefaults, setTenantDefaults] = useState({
         terms: [],
         specification: [],
+        formSettings: {},
     });
 
     let isAdmin = entity === "user" ? true : false;
@@ -49,6 +51,7 @@ const UpdateCustomForm = ({ isModal = false, entity, id, closeModal }) => {
         setTenantDefaults({
             terms: result?.terms || [],
             specification: result?.specification || [],
+            formSettings: getFormLayoutSettings(tenantId, result),
         });
 
     };
@@ -79,6 +82,8 @@ const UpdateCustomForm = ({ isModal = false, entity, id, closeModal }) => {
     };
 
     const isParty = entity === "customers";
+    const isItem = entity === "products";
+    const isDocument = isDocumentForm(entity);
     const handleFormUpdate = async (values) => {
         if (isParty) values = collectPartyValues(form, values);
         // Checking if image contains image object and is updated
@@ -137,6 +142,7 @@ const UpdateCustomForm = ({ isModal = false, entity, id, closeModal }) => {
     }
 
     return (
+        <DocumentFormContext.Provider value={isDocument}>
         <Form
             name={`${entity}Form`}
             form={form}
@@ -146,18 +152,33 @@ const UpdateCustomForm = ({ isModal = false, entity, id, closeModal }) => {
             onValuesChange={handleValueChange}
             validateTrigger={unfilledField}
             requiredMark={false}
-            layout={isModal ? "vertical" : "horizontal"}
-            className={entity === "customers" ? "party-modal" : undefined}
+            layout={isModal || isDocument ? "vertical" : "horizontal"}
+            className={
+                isParty || isItem
+                    ? "party-modal"
+                    : isDocument
+                    ? "vyapar-doc-form"
+                    : undefined
+            }
             style={{
                 flexGrow: 1,
                 display: "flex",
                 flexDirection: "column",
             }}
         >
-            {isParty ? (
+            {isParty || isItem ? (
                 <div className="party-modal-header">
-                    <h3>Edit Party</h3>
+                    <h3>{isItem ? "Edit Item" : "Edit Party"}</h3>
                     <button type="button" className="party-modal-close" onClick={handleCloseModal}>
+                        <CloseOutlined />
+                    </button>
+                </div>
+            ) : isDocument ? (
+                <div className="vyapar-doc-form__header">
+                    <div className="vyapar-doc-form__title">
+                        {fetchTitleName(entity) || entity || "Document"}
+                    </div>
+                    <button type="button" onClick={handleCloseModal} aria-label="Close">
                         <CloseOutlined />
                     </button>
                 </div>
@@ -183,8 +204,10 @@ const UpdateCustomForm = ({ isModal = false, entity, id, closeModal }) => {
             </Row>
             )}
 
+            <div className={isDocument ? "vyapar-doc-form__body" : undefined}>
             <UpdateModule entity={entity} form={form} tenantDefaults={tenantDefaults} />
-            {isParty && (
+            </div>
+            {(isParty || isItem) && (
                 <div className="party-modal-footer">
                     <Button onClick={handleCloseModal}>Cancel</Button>
                     <Button type="primary" htmlType="submit">
@@ -192,7 +215,31 @@ const UpdateCustomForm = ({ isModal = false, entity, id, closeModal }) => {
                     </Button>
                 </div>
             )}
+            {isDocument && (
+                <div className="vyapar-doc-form__footer">
+                    <Dropdown
+                        menu={{
+                            items: [
+                                { key: "preview", label: "Preview" },
+                                { key: "share", label: "Share" },
+                            ],
+                        }}
+                    >
+                        <Button>
+                            Share <DownOutlined />
+                        </Button>
+                    </Dropdown>
+                    <Button
+                        type="primary"
+                        className="vyapar-doc-form__save"
+                        htmlType="submit"
+                    >
+                        Save
+                    </Button>
+                </div>
+            )}
         </Form>
+        </DocumentFormContext.Provider>
     );
 };
 

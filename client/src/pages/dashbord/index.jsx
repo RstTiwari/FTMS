@@ -9,7 +9,7 @@ import TopExpenses from "./TopExpenses";
 
 const Dashbord = () => {
     return (
-        <div style={{ padding: "20px" }}>
+        <div className="dashboard-page">
             <Tabs>
                 <TabPane tab="DASHBOARD" key={1}>
                     <TotalReceivables />

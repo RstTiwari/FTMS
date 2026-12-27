@@ -10,7 +10,7 @@ import LeadgerData from "Data/LeadgerData";
 import vendorLeadgerData from "Data/VendorLeadgerData";
 const CustomerStatement = ({ result }) => {    
     console.log(result,"result")
-    let customerData  = result.partyData
+    let customerData  = result.partyData || {}
     let  {billingAddress,gstNo,panNo ,name} = customerData
     let address = `${billingAddress?.stree1 ? billingAddress?.stree1 : ""}${
         billingAddress?.street2 ? billingAddress.street2 : ""
@@ -30,7 +30,7 @@ const manageTableChange = (value)=>{
 
             <div style={{ marginBottom: "1rem" }}>
                 <Row>
-                    <strong>Customer Name: {name.toUpperCase()}</strong>
+                    <strong>Customer Name: {(name || "").toUpperCase()}</strong>
                 </Row>
             <Row>{address}</Row>
                 <Row>

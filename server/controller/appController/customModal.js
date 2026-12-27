@@ -19,12 +19,13 @@ const fetchCustomModalData = async (req, res, next) => {
         if (entity === "customers") {
             query.$or = [
                 { type: "CUSTOMER" },
+                { type: "BOTH" },
                 { type: { $exists: false } },
                 { type: null },
             ];
         }
         if (entity === "vendors") {
-            query.type = "VENDOR";
+            query.type = { $in: ["VENDOR", "BOTH"] };
         }
         if(char){
             query = {

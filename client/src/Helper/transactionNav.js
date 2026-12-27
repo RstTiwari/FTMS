@@ -1,15 +1,15 @@
 export const TRANSACTION_SWITCHER = [
     {
-        entity: "invoices",
-        label: "Sale Invoices",
-        group: "sale",
-        addLabel: "Add Sale",
-    },
-    {
         entity: "quotations",
         label: "Estimate/Quotation",
         group: "sale",
         addLabel: "Add Quotation",
+    },
+    {
+        entity: "invoices",
+        label: "Sale Invoices",
+        group: "sale",
+        addLabel: "Add Sale",
     },
     {
         entity: "cashinvoices",

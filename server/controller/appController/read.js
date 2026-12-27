@@ -6,6 +6,7 @@ import {
     summarizeList,
     withMonthChange,
 } from "../../Helper/listQuery.js";
+import { attachBalances } from "./getPartyDetails.js";
 
 const read = async (req, res, next) => {
     try {
@@ -28,7 +29,7 @@ const read = async (req, res, next) => {
         }
         if (status) filter.status = status;
         if (bank) filter.bank = bank;
-        if (entity === "vendors") filter.type = "VENDOR";
+        if (entity === "vendors") filter.type = { $in: ["VENDOR", "BOTH"] };
         if (entity === "salereturns") filter.type = "SALE RETURN";
         applyDateRange(filter, entity === "salereturns" ? "invoices" : entity, fromDate, toDate);
 
@@ -73,7 +74,10 @@ const read = async (req, res, next) => {
         const previousSummary = summarizeList(entity, previousRows);
         const summary = withMonthChange(currentSummary, previousSummary.total);
         const skip = (Number(pageNo) - 1) * Number(pageSize);
-        const data = matched.slice(skip, skip + Number(pageSize));
+        let data = matched.slice(skip, skip + Number(pageSize));
+        if (entity === "customers") {
+            data = await attachBalances(tenantId, data);
+        }
 
         res.status(200).json({
             success: 1,

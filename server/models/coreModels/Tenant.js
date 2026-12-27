@@ -137,6 +137,10 @@ const tenantSchema = new mongoose.Schema(
         },
         terms: [],
         specification: [],
+        formSettings: {
+            type: mongoose.Schema.Types.Mixed,
+            default: {},
+        },
     },
     { timestamps: true }
 );

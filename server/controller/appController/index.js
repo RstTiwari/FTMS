@@ -25,6 +25,7 @@ import {
     updateListColumnPreferences,
 } from "./columnPrefrence.js";
 import getLeadger from "./getLeadger.js";
+import { getPartyDetails, getPartyDirectory } from "./getPartyDetails.js";
 import updateStatus from "./updateStatus.js";
 import duplicate from "./duplicate.js";
 import convertToReturn from "./convertToReturn.js";
@@ -98,6 +99,12 @@ const appRoutes = {
     },
     getLeadger: async (req, res, next) => {
         getLeadger(req, res, next);
+    },
+    getPartyDetails: async (req, res, next) => {
+        getPartyDetails(req, res, next);
+    },
+    getPartyDirectory: async (req, res, next) => {
+        getPartyDirectory(req, res, next);
     },
     script:async (req,res,next)=>{
         script(req,res,next)

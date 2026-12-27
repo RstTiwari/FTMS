@@ -8,6 +8,7 @@ const col = (key, label, defaultVisible = true, locked = false) => ({
 export const LIST_COLUMNS = {
     customers: [
         col("name", "Party Name", true, true),
+        col("balance", "Amount", true),
         col("type", "Type"),
         col("contactPerson", "Contact Person"),
         col("phone", "Phone"),
