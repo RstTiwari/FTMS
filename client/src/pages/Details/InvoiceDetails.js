@@ -9,6 +9,7 @@ const InvoiceDetails = ({ invoice }) => {
     const {
         customer,
         no,
+        quotationNo,
         status,
         invoiceDate,
         dueDate,
@@ -39,6 +40,11 @@ const InvoiceDetails = ({ invoice }) => {
                     <Typography.Text strong>
                         Customer: {customer?.name}
                     </Typography.Text>
+                    {quotationNo && (
+                        <Typography.Text strong>
+                            Quote / Proforma No.: {quotationNo}
+                        </Typography.Text>
+                    )}
                 </Col>
                 <Col span={12}>
                     <Row>

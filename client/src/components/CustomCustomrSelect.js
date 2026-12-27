@@ -200,6 +200,8 @@ const CustomCustomerSelect = ({
             customer: null,
             temCustomerName: v,
             address: null,
+            billingAddress: {},
+            shippingAddress: {},
         });
         updateInForm?.(null);
     };
@@ -258,6 +260,9 @@ const CustomCustomerSelect = ({
             ),
         });
 
+        if (result?._id) {
+            updateInForm?.(result._id);
+        }
         setOpen(false);
     };
 

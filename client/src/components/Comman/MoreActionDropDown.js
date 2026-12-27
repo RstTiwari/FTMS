@@ -168,7 +168,7 @@ export default function MoreActionDropDown({
 
     const menuItems = useVyapar
         ? DOCUMENT_ACTIONS.filter((item) => {
-              if (entity !== "invoices" && entity !== "cashinvoices" && entity !== "proformainvoices") {
+              if (entity !== "invoices" && entity !== "cashinvoices") {
                   return !["einvoice", "return", "challan", "cancel"].includes(
                       item.key
                   );

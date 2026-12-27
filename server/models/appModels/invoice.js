@@ -40,6 +40,10 @@ const invoiceSchema = new mongoose.Schema(
             type: String,
             default: "",
         },
+        quotationNo: {
+            type: String,
+            trim: true,
+        },
         status: {
             type: String,
             enum: [

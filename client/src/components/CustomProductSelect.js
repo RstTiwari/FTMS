@@ -22,10 +22,12 @@ const CustomProductSelect = ({
     subEntity,
     form,
     row,
+    onProductClear,
 }) => {
     const [open, setOpen] = useState(false);
     const { appApiCall } = useAuth();
     const [selectedValue, setSelectedValue] = useState("");
+    const [hasSelectedProduct, setHasSelectedProduct] = useState(false);
     const [options, setOptions] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
     const [id, setId] = useState("");
@@ -91,6 +93,7 @@ const CustomProductSelect = ({
         const item = label.item;
         const description = label.label;
         setSelectedValue(label.label);
+        if (entity === "products") setHasSelectedProduct(true);
         return updateInForm({
             description: description,
             rate: item?.rate,
@@ -100,6 +103,14 @@ const CustomProductSelect = ({
     };
 
     const handleSearch = (text) => {
+        if (
+            entity === "products" &&
+            hasSelectedProduct &&
+            text !== selectedValue
+        ) {
+            setHasSelectedProduct(false);
+            onProductClear?.();
+        }
         setSelectedValue(text);
         setSearchText(text);
         console.log("in update",text)
@@ -112,6 +123,13 @@ const CustomProductSelect = ({
         });
         console.log(form.getFieldsValue(),"====")
 
+    };
+
+    const handleClear = () => {
+        setSelectedValue("");
+        setSearchText("");
+        setHasSelectedProduct(false);
+        if (entity === "products") onProductClear?.();
     };
 
     const openModal = () => {
@@ -159,8 +177,9 @@ const CustomProductSelect = ({
         if (preFillValue) {
             setSelectedValue(preFillValue);
             setAddress({ shippingAddress: preFillAddress, billingAddress: "" });
+            if (entity === "products") setHasSelectedProduct(true);
         }
-    }, [preFillValue]);
+    }, [entity, preFillValue, preFillAddress]);
 
     return (
         <>
@@ -168,9 +187,11 @@ const CustomProductSelect = ({
                 options={options}
                 value={selectedValue}
                 disabled={disabled}
+                allowClear={entity === "products"}
                 onClick={handelClick}
                 onSelect={handleChange}
                 onSearch={handleSearch}
+                onClear={handleClear}
                 style={{ width }}
                 getPopupContainer={(trigger) => document.body}
                 dropdownStyle={{

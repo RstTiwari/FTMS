@@ -24,6 +24,7 @@ export const fetchCountersNumber = async (req, res, next) => {
             result: {
                 prefix: prefix,
                 nextNumber: no,
+                suffix: entityData?.suffix || "",
             },
         });
     }

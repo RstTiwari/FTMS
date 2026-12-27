@@ -9,7 +9,7 @@ const convertToReturn = async (req, res, next) => {
     try {
         const { entity, id } = req.query;
         const tenantId = req.tenantId;
-        if (!["invoices", "cashinvoices", "proformainvoices"].includes(entity)) {
+        if (!["invoices", "cashinvoices"].includes(entity)) {
             throw new Error("Return is available for invoices only");
         }
 

@@ -1,0 +1,56 @@
+.item-image-upload {
+    display: block;
+    width: 100%;
+}
+
+.item-image-upload .ant-upload.ant-upload-drag {
+    height: 40px;
+    min-height: 40px;
+    border-color: #d9d9d9;
+    border-radius: 6px;
+    background: #fff;
+}
+
+.item-image-upload .ant-upload.ant-upload-drag:hover {
+    border-color: #1677ff;
+}
+
+.item-image-upload .ant-upload.ant-upload-drag .ant-upload-btn {
+    display: flex;
+    height: 38px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 8px;
+}
+
+.item-image-upload .ant-upload.ant-upload-drag .ant-upload-drag-container {
+    display: flex;
+    width: 100%;
+    height: 100%;
+    align-items: center;
+    justify-content: center;
+}
+
+.item-image-upload__content {
+    display: flex;
+    min-height: 36px;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.item-image-upload__thumbnail {
+    width: 32px;
+    height: 32px;
+    border-radius: 4px;
+    object-fit: cover;
+}
+
+.item-image-upload__preview {
+    display: flex;
+    min-height: 40px;
+    align-items: center;
+    justify-content: center;
+}

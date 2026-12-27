@@ -61,7 +61,8 @@ const ENTITY_ALIAS = {
 const tenantAllows = (profile, entity) => {
     const enabled = tenantEnabledSet(profile);
     if (!enabled) return true;
-    return enabled.has(entity) || enabled.has(ENTITY_ALIAS[entity]);
+    if (enabled.has(entity) || enabled.has(ENTITY_ALIAS[entity])) return true;
+    return entity === "workorders" || entity === "proformainvoices";
 };
 
 export const canAccessEntity = (profile, entity) => {

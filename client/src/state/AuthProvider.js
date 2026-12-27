@@ -153,11 +153,15 @@ export const AuthProvider = ({ children }) => {
               const customer = entityData.customer;
               if (
                   entity === "invoices" &&
-                  !(customer && typeof customer === "object" && customer.name)
+                  !(
+                      customer &&
+                      typeof customer === "object" &&
+                      (customer.name || customer.companyName)
+                  )
               ) {
                   const customerId =
                       customer && typeof customer === "object"
-                          ? customer._id
+                          ? customer._id ?? customer.value ?? customer.id
                           : customer;
                   if (!customerId) {
                       throw new Error("Select a customer before previewing.");

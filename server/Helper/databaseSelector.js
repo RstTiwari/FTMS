@@ -18,6 +18,7 @@ import User from "../models/coreModels/User.js";
 import Comment from "../models/appModels/comment.js";
 import columnPrefrence from "../models/appModels/columnPrefrence.js";
 import cashInvoice from "../models/appModels/cashInvoice.js";
+import proformaInvoice from "../models/appModels/proformaInvoice.js";
 
 const dbMapping = {
     customers: customerDb,
@@ -32,7 +33,7 @@ const dbMapping = {
     challans: deliveryChallanDb,
     vendors: customerDb,
     salereturns: invoiceDb,
-    proformainvoices: cashInvoice,
+    proformainvoices: proformaInvoice,
     saleorders: workorders,
     purchaseorders: purchaseDb,
     purchases: purchaseDb,

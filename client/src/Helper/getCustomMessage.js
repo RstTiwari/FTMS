@@ -23,18 +23,22 @@ const getCustomMessage = (entity, details, recipient, tenantId, id) => {
             break;
 
         case "invoices":
+        case "proformainvoices": {
             const { invoiceDate, dueDate } = details;
+            const documentName =
+                entity === "proformainvoices" ? "Proforma Invoice" : "Invoice";
             message = `
-               ${recipient.toUpperCase()} Details of *Invoice*
+               ${recipient.toUpperCase()} Details of *${documentName}*
 
-                \`\`\`Invoice Number:\`\`\` ${no}
-                \`\`\`Invoice Date:\`\`\` ${invoiceDate}
-                \`\`\`Invoice Due Date:\`\`\` ${dueDate}
+                \`\`\`${documentName} Number:\`\`\` ${no}
+                \`\`\`${documentName} Date:\`\`\` ${invoiceDate}
+                \`\`\`Due Date:\`\`\` ${dueDate}
                 \`\`\`Grand Total:\`\`\` ₹ ${grandTotal}
 
                 For downloading the PDF, click  ${pdfUrl}
             `.trim();
             break;
+        }
 
         case "purchases":
             const { purchaseDate } = details;

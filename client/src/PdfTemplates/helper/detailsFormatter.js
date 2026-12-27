@@ -22,6 +22,14 @@ export const customPageHeader = (entity, data, entityPrefix, organization) => {
                     label: "Due Date",
                     value: jsDateIntoDayjsDate(data["dueDate"]),
                 },
+                ...(data.quotationNo
+                    ? [
+                          {
+                              label: "Quote / Proforma No",
+                              value: data.quotationNo,
+                          },
+                      ]
+                    : []),
                 {
                     label: "Driver Phone No",
                     value: data["deriverContactNo"]
@@ -38,13 +46,19 @@ export const customPageHeader = (entity, data, entityPrefix, organization) => {
             case "proformainvoices":
             array = [
                 {
-                    label: "Cash Invoice No",
+                    label:
+                        entity === "proformainvoices"
+                            ? "Proforma Invoice No"
+                            : "Cash Invoice No",
                     value: `${entityPrefix}/${currentFinancialYear(
                         data.invoiceDate
                     )}/${data["no"]}`, // This would be dynamic
                 },
                 {
-                    label: "Cash Invoice Date",
+                    label:
+                        entity === "proformainvoices"
+                            ? "Proforma Invoice Date"
+                            : "Cash Invoice Date",
                     value: jsDateIntoDayjsDate(data["invoiceDate"]),
                 },
                 {
@@ -351,21 +365,38 @@ export const entityDetailsFormatter = (entity, data, organization) => {
 
         case "quotations":
             let sub = data.sub ? `${data["sub"]}` : "";
-            let location = customer?.billingAddress
-            ? [
-                customer.billingAddress.city,
-                customer.billingAddress.state,
-                customer.billingAddress.pincode,
-              ]
+            const quoteBillingAddress = [
+                data?.billingAddress,
+                customer?.billingAddress,
+            ].find((address) =>
+                [
+                    address?.street1,
+                    address?.street2,
+                    address?.city,
+                    address?.state,
+                    address?.pincode,
+                    address?.country,
+                    address?.text,
+                ].some((part) => String(part || "").trim())
+            );
+            const quoteAddressParts = [
+                quoteBillingAddress?.street1,
+                quoteBillingAddress?.street2,
+                quoteBillingAddress?.city,
+                quoteBillingAddress?.state,
+                quoteBillingAddress?.pincode,
+                quoteBillingAddress?.country,
+            ]
                 .filter(Boolean)
-                .join(",")
-            : data?.address || "";
-          
-          // Trim to 50 characters if too long
-          if (location.length >35) {
-            location = location.slice(0, 35) + "...";
-          }
-          
+                .map(String);
+            let location =
+                quoteAddressParts.join(", ") ||
+                quoteBillingAddress?.text ||
+                data?.address ||
+                "";
+            if (location.length > 55) {
+                location = `${location.slice(0, 52).trimEnd()}...`;
+            }
 
             let buyer =
                 customer && customer.name
@@ -666,8 +697,8 @@ export const grandAndOtherChargesFormatter = (entity, data) => {
         })
 
     if (entity === "invoices" || entity ==="quotations") {
-        let taxValues = data["taxValues"]
-        taxValues.map((item) => {
+        const taxValues = Array.isArray(data?.taxValues) ? data.taxValues : [];
+        taxValues.forEach((item) => {
             array.push({ label: item["taxName"], value: item["amount"] })
         })
     }

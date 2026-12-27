@@ -31,11 +31,19 @@ export const APP_SIDEBAR = [
             { key: "quotations", label: "Estimate/Quotation", path: "quotations" },
             { key: "invoices", label: "Sale Invoices", path: "invoices" },
             { key: "cashinvoices", label: "Cash Invoice", path: "cashinvoices" },
+            { key: "proformainvoices", label: "Proforma Invoice", path: "proformainvoices" },
             { key: "paymentsreceived", label: "Payment-In", path: "paymentsreceived" },
-            { key: "workorders", label: "Sale Order", path: "workorders" },
             { key: "challans", label: "Delivery Challan", path: "challans" },
             { key: "salereturns", label: "Sale Return/ Credit Note", path: "salereturns" },
             { key: "pos", label: "POS", path: "hub/pos", hub: true },
+        ],
+    },
+    {
+        key: "production",
+        label: "Production",
+        icon: "BuildOutlined",
+        children: [
+            { key: "workorders", label: "Work Order", path: "workorders" },
         ],
     },
     {
@@ -109,13 +117,17 @@ export const flattenSidebar = (items = APP_SIDEBAR) => {
     return flat;
 };
 
-const catalogByKey = () => {
-    const map = new Map();
-    APP_SIDEBAR.forEach((item) => {
-        map.set(item.key, item);
-        (item.children || []).forEach((child) => map.set(child.key, child));
-    });
-    return map;
+const REMOVED_SALES_ORDER_KEYS = new Set([
+    "saleorder",
+    "saleorders",
+    "salesorder",
+    "salesorders",
+]);
+
+const isRemovedSalesOrderItem = (item) => {
+    const key = String(item?.key || "").toLowerCase().replace(/[^a-z]/g, "");
+    const label = String(item?.label || "").toLowerCase().replace(/[^a-z]/g, "");
+    return REMOVED_SALES_ORDER_KEYS.has(key) || REMOVED_SALES_ORDER_KEYS.has(label);
 };
 
 const isLegacySidebar = (sidebar = []) => {
@@ -131,27 +143,46 @@ const isLegacySidebar = (sidebar = []) => {
 
 export const attachSidebarRoutes = (sidebar = []) => {
     const source = !sidebar?.length || isLegacySidebar(sidebar) ? APP_SIDEBAR : sidebar;
-    const catalog = catalogByKey();
-    return (source || [])
-        .map((item) => {
-            const base = catalog.get(item.key) || {};
-            const children = (item.children || [])
-                .map((child) => {
-                    const childBase = catalog.get(child.key) || {};
-                    return {
-                        ...childBase,
-                        ...child,
-                        path: child.path || childBase.path || child.key,
-                    };
-                })
-                .filter((child) => child.key && child.key !== "proformainvoices");
-            return {
-                ...base,
-                ...item,
-                icon: item.icon || base.icon,
-                path: item.path || base.path,
-                children: children.length ? children : undefined,
-            };
-        })
-        .filter((item) => item.key);
+    const sourceByKey = new Map((source || []).map((item) => [item.key, item]));
+    const knownGroupKeys = new Set(APP_SIDEBAR.map((item) => item.key));
+
+    const merged = APP_SIDEBAR.map((base) => {
+        const item = sourceByKey.get(base.key) || {};
+        const remoteChildren = new Map(
+            (item.children || []).map((child) => [child.key, child])
+        );
+        const knownChildKeys = new Set((base.children || []).map((child) => child.key));
+        const children = [
+            ...(base.children || []).map((child) => {
+                const remoteChild = remoteChildren.get(child.key) || {};
+                return {
+                    ...child,
+                    ...remoteChild,
+                    path: remoteChild.path || child.path || child.key,
+                };
+            }),
+            ...(item.children || []).filter(
+                (child) =>
+                    !knownChildKeys.has(child.key) &&
+                    !isRemovedSalesOrderItem(child)
+            ),
+        ];
+
+        return {
+            ...base,
+            ...item,
+            icon: item.icon || base.icon,
+            path: item.path || base.path,
+            children: children.length ? children : undefined,
+        };
+    });
+
+    return [
+        ...merged,
+        ...(source || []).filter(
+            (item) =>
+                !knownGroupKeys.has(item.key) &&
+                !isRemovedSalesOrderItem(item)
+        ),
+    ];
 };

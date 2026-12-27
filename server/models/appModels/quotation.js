@@ -19,6 +19,26 @@ const quotationSchema = new mongoose.Schema(
         address:{
             type:String
         },
+        billingAddress: {
+            name: String,
+            street1: String,
+            street2: String,
+            city: String,
+            state: String,
+            pincode: Number,
+            country: String,
+            text: String,
+        },
+        shippingAddress: {
+            name: String,
+            street1: String,
+            street2: String,
+            city: String,
+            state: String,
+            pincode: Number,
+            country: String,
+            text: String,
+        },
         prefix: {
             type: String,
             default: "QOU",

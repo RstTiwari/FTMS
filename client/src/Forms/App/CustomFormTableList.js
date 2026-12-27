@@ -9,7 +9,6 @@ import {
     Divider,
     Input,
     InputNumber,
-    Image,
     Tooltip,
     Checkbox,
     Popover,
@@ -24,11 +23,20 @@ import { useAuth } from "state/AuthProvider";
 import NotificationHandler from "EventHandler/NotificationHandler";
 import CoustomButton from "components/Comman/CoustomButton";
 import { getFormLayoutSettings } from "Helper/formLayoutConfig";
+import ItemImageUpload from "components/Comman/ItemImageUpload";
 
 const CustomFormTableList = ({ form }) => {
     const { entity, tenantId } = useParams();
     const { appApiCall } = useAuth();
+    const [productImageRows, setProductImageRows] = useState({});
     const unitOptions = getFormLayoutSettings(tenantId).unitOptions;
+    const clearProductImage = (rowName, rowKey) => {
+        const items = [...(form.getFieldValue("items") || [])];
+        items[rowName] = { ...items[rowName], image: "" };
+        form.setFieldsValue({ items });
+        setProductImageRows((current) => ({ ...current, [rowKey]: false }));
+    };
+
     const calculateDiscount = (discountPercent, rate) => {
         let discoumntAmount = Math.floor((rate * discountPercent) / 100);
         return Math.ceil(rate - discoumntAmount);
@@ -39,7 +47,7 @@ const CustomFormTableList = ({ form }) => {
         return taxAmount * qty;
     };
 
-    const handleItemsUpdate = (value, filedName, rowName, options) => {
+    const handleItemsUpdate = (value, filedName, rowName, options, rowKey) => {
         const items = form.getFieldValue("items");
         let temObj = items[rowName];
         if (options) {
@@ -47,6 +55,10 @@ const CustomFormTableList = ({ form }) => {
         }
         if (filedName === "code" || filedName === "description") {
             let { details } = value;
+            setProductImageRows((current) => ({
+                ...current,
+                [rowKey]: Boolean(details?.image),
+            }));
             temObj.code = details?.code || "";
             temObj.description = details?.name;
             temObj.image = details?.image;
@@ -633,10 +645,14 @@ const CustomFormTableList = ({ form }) => {
                             <th className="vyapar-item-table__index">#</th>
                             {showCol("code") && <th>ITEM CODE</th>}
                             <th className="vyapar-item-table__item">ITEM</th>
-                            {showCol("image") && <th>IMAGE</th>}
+                            {(showCol("image") || entity === "quotations") && (
+                                <th>IMAGE</th>
+                            )}
                             {showCol("hsnCode") && <th>HSN</th>}
                             <th>QTY</th>
-                            {showCol("unit") && <th>UNIT</th>}
+                            {showCol("unit") && (
+                                <th className="vyapar-item-table__unit">UNIT</th>
+                            )}
                             <th>PRICE/UNIT</th>
                             {showCol("discountPercent") && <th>DISCOUNT</th>}
                             {showCol("discountAmount") && <th>DIS AMT</th>}
@@ -685,8 +701,9 @@ const CustomFormTableList = ({ form }) => {
                                                             entity={"products"}
                                                             fieldName={"code"}
                                                             updateInForm={(value, options) => {
-                                                                handleItemsUpdate(value, "code", name, options);
+                                                                handleItemsUpdate(value, "code", name, options, key);
                                                             }}
+                                                            onProductClear={() => clearProductImage(name, key)}
                                                             preFillValue={form.getFieldValue("items")?.[name]?.code}
                                                             width={"100%"}
                                                             form={form}
@@ -709,24 +726,25 @@ const CustomFormTableList = ({ form }) => {
                                                         entity={"products"}
                                                         fieldName={"name"}
                                                         updateInForm={(value, options) => {
-                                                            handleItemsUpdate(value, "description", name, options);
+                                                            handleItemsUpdate(value, "description", name, options, key);
                                                         }}
+                                                        onProductClear={() => clearProductImage(name, key)}
                                                         preFillValue={form.getFieldValue("items")?.[name]?.description}
                                                         form={form}
                                                         row={name}
                                                     />
                                                 </Form.Item>
                                             </td>
-                                            {showCol("image") && (
+                                            {(showCol("image") || entity === "quotations") && (
                                                 <td>
-                                                    {form.getFieldValue("items")?.[name]?.image ? (
-                                                        <Image
-                                                            width={36}
-                                                            src={form.getFieldValue("items")?.[name]?.image}
+                                                    <Form.Item
+                                                        {...restField}
+                                                        name={[name, "image"]}
+                                                    >
+                                                        <ItemImageUpload
+                                                            readOnly={Boolean(productImageRows[key])}
                                                         />
-                                                    ) : (
-                                                        <Input placeholder="No Image" />
-                                                    )}
+                                                    </Form.Item>
                                                 </td>
                                             )}
                                             {showCol("hsnCode") && (
@@ -751,19 +769,20 @@ const CustomFormTableList = ({ form }) => {
                                                 </Form.Item>
                                             </td>
                                             {showCol("unit") && (
-                                            <td>
-                                                <Form.Item {...restField} name={[name, "unit"]}>
-                                                    <Select
-                                                        allowClear
-                                                        placeholder="Unit"
-                                                        options={unitOptions.map((unit) => ({
-                                                            label: unit,
-                                                            value: unit,
-                                                        }))}
-                                                        onChange={(value) => handleItemsUpdate(value, "unit", name)}
-                                                    />
-                                                </Form.Item>
-                                            </td>
+                                                <td className="vyapar-item-table__unit">
+                                                    <Form.Item {...restField} name={[name, "unit"]}>
+                                                        <Select
+                                                            allowClear
+                                                            placeholder="Unit"
+                                                            style={{ width: "100%" }}
+                                                            options={unitOptions.map((unit) => ({
+                                                                label: unit,
+                                                                value: unit,
+                                                            }))}
+                                                            onChange={(value) => handleItemsUpdate(value, "unit", name)}
+                                                        />
+                                                    </Form.Item>
+                                                </td>
                                             )}
                                             <td>
                                                 <Form.Item {...restField} name={[name, "rate"]}>
