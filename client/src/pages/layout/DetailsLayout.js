@@ -6,7 +6,7 @@ import {
     CheckOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
     useParams,
     useNavigate,
@@ -46,6 +46,22 @@ import {
 } from "Helper/roleAccess";
 import PartyWorkspace from "pages/Details/Customer/PartyWorkspace";
 
+const parseAppliedFilter = (filterKey) => {
+    if (!filterKey) return undefined;
+    try {
+        const parsed = JSON.parse(filterKey);
+        if (
+            typeof parsed?.value === "string" &&
+            ["equals", "contains"].includes(parsed.operator)
+        ) {
+            return parsed;
+        }
+    } catch {
+        return undefined;
+    }
+    return undefined;
+};
+
 const DetailsLayout = () => {
     const { tenantId, entity, id, pageNo, pageSize } = useParams();
     const { profile } = useOutletContext();
@@ -56,6 +72,9 @@ const DetailsLayout = () => {
     const [details, setDetails] = useState(false);
 
     const [selectedStatus, setSelectedStatus] = useState("");
+    const [columnFilters, setColumnFilters] = useState({});
+    const [columnFilterEntity, setColumnFilterEntity] = useState(entity);
+    const pendingColumnFilterKey = useRef(null);
     const [reportLoading, setReportLoading] = useState(false);
     const [bank, setBank] = useState("");
     const [monthKey, setMonthKey] = useState("this-month");
@@ -81,6 +100,13 @@ const DetailsLayout = () => {
 
     const showDateFilter = usesListDateFilter(entity);
     const showSummary = usesListSummary(entity);
+    const activeColumnFilters =
+        columnFilterEntity === entity ? columnFilters : {};
+    const hasColumnSearch = Object.values(activeColumnFilters).some(
+        (columnFilter) =>
+            columnFilter?.value !== undefined &&
+            String(columnFilter.value).trim() !== ""
+    );
 
     const { data, total, summary, isLoading, fetchData } = useDataFetching(
         entity,
@@ -97,6 +123,7 @@ const DetailsLayout = () => {
                 : undefined,
             status: selectedStatus,
             bank,
+            columnFilters: activeColumnFilters,
         }
     );
 
@@ -217,13 +244,48 @@ const DetailsLayout = () => {
                   "CANCELLED",
               ];
 
-    const onTableChange = (pagination) => {
-        const { current: pageNo, pageSize } = pagination;
-        navigate(`/app/${tenantId}/${entity}/${pageNo}/${pageSize}`);
+    const onTableChange = (pagination, filters = {}) => {
+        const { current: nextPage, pageSize: nextPageSize } = pagination;
+        const appliedFilters = Object.fromEntries(
+            Object.entries(filters)
+                .map(([key, values]) => [
+                    key,
+                    parseAppliedFilter(values?.[0]),
+                ])
+                .filter(([, value]) => value)
+        );
+        const pendingKey = pendingColumnFilterKey.current;
+        pendingColumnFilterKey.current = null;
+        const appliedKeys = Object.keys(appliedFilters);
+        let activeKey = appliedKeys[appliedKeys.length - 1];
+        if (pendingKey) {
+            activeKey = appliedFilters[pendingKey] ? pendingKey : null;
+        }
+        const nextColumnFilters = activeKey
+            ? { [activeKey]: appliedFilters[activeKey] }
+            : {};
+        setColumnFilters((current) =>
+            JSON.stringify(current) === JSON.stringify(nextColumnFilters)
+                ? current
+                : nextColumnFilters
+        );
+        setColumnFilterEntity(entity);
+        if (Object.keys(nextColumnFilters).length || hasColumnSearch) {
+            if (Number(pageNo) !== 1) {
+                navigate(`/app/${tenantId}/${entity}/1/${pageSize}`, {
+                    replace: true,
+                });
+            }
+            return;
+        }
+        navigate(
+            `/app/${tenantId}/${entity}/${nextPage || 1}/${nextPageSize || pageSize}`
+        );
     };
     const resetFilters = () => {
         setSelectedStatus("");
         setBank("");
+        setColumnFilters({});
         applyMonth("this-month");
     };
 
@@ -264,6 +326,8 @@ const DetailsLayout = () => {
     useEffect(() => {
         setSelectedStatus("");
         setSelectedPartyId(null);
+        setColumnFilters({});
+        setColumnFilterEntity(entity);
     }, [entity]);
 
     useEffect(() => {
@@ -531,15 +595,21 @@ const DetailsLayout = () => {
                     columns={buildListColumns({
                         entity,
                         details,
-                        handlers: { onStatusUpdated: fetchData },
+                        handlers: {
+                            onStatusUpdated: fetchData,
+                            onApplyColumnFilter: (columnKey) => {
+                                pendingColumnFilterKey.current = columnKey;
+                            },
+                        },
                         columnOptions,
                         visibleKeys,
+                        columnFilters: activeColumnFilters,
                     })}
                     dataSource={data}
                     isLoading={isLoading}
                     onTableChange={onTableChange}
                     rowClassName={rowClassName}
-                    pagination
+                    pagination={!hasColumnSearch}
                     totalCount={total}
                     currentPage={pageNo}
                     rowSelection={rowSelection}

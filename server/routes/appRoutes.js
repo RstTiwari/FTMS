@@ -31,6 +31,11 @@ const attachmentsUpload = upload.array("attachments");
 
 router.post("/create", authMethod.isValidAuthtoken, appRoutes.create);
 router.post("/read", authMethod.isValidAuthtoken, appRoutes.read);
+router.post(
+  "/columnSearch",
+  authMethod.isValidAuthtoken,
+  appRoutes.columnSearch
+);
 router.get("/get", authMethod.isValidAuthtoken, appRoutes.get);
 router.post("/update", authMethod.isValidAuthtoken, appRoutes.update);
 router.patch("/patch", authMethod.isValidAuthtoken, appRoutes.patch);

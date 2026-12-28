@@ -317,16 +317,18 @@ const CustomCustomerSelect = ({
                 )}
                 dropdownRender={(menu) => (
                     <>
-                        <button
-                            type="button"
-                            className="vyapar-party-add"
-                            onMouseDown={(event) => event.preventDefault()}
-                            onClick={openModal}
-                        >
-                            {typedName && !hasExactParty
-                                ? `+ Add Party "${typedName}"`
-                                : "+ Add Party"}
-                        </button>
+                        {!selectedParty && (
+                            <button
+                                type="button"
+                                className="vyapar-party-add"
+                                onMouseDown={(event) => event.preventDefault()}
+                                onClick={openModal}
+                            >
+                                {typedName && !hasExactParty
+                                    ? `+ Add Party "${typedName}"`
+                                    : "+ Add Party"}
+                            </button>
+                        )}
                         {!isLoading ? (
                             <div
                                 style={{
@@ -349,15 +351,17 @@ const CustomCustomerSelect = ({
                     setDropdownVisible(open);
                 }}
             />
-            <button
-                type="button"
-                className="vyapar-party-add vyapar-party-add--inline"
-                onClick={openModal}
-            >
-                {typedName && !selectedParty && !hasExactParty
-                    ? `+ Add Party "${typedName}"`
-                    : "+ Add Party"}
-            </button>
+            {!selectedParty && (
+                <button
+                    type="button"
+                    className="vyapar-party-add vyapar-party-add--inline"
+                    onClick={openModal}
+                >
+                    {typedName && !hasExactParty
+                        ? `+ Add Party "${typedName}"`
+                        : "+ Add Party"}
+                </button>
+            )}
             {selectedParty && (
                 <div className="vyapar-party-static">
                     <strong>{selectedParty.name}</strong>
