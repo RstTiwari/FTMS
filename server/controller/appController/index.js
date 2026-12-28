@@ -1,6 +1,7 @@
 import create from "./create.js";
 import fetchCustomModalData from "./customModal.js";
 import read from "./read.js";
+import columnSearch from "./columnSearch.js";
 import update from "./update.js";
 import patch from "./patch.js";
 import genratePdf from "./genratePdf.js";
@@ -39,6 +40,9 @@ const appRoutes = {
     },
     read: async (req, res, next) => {
         read(req, res, next);
+    },
+    columnSearch: async (req, res, next) => {
+        columnSearch(req, res, next);
     },
     get: async (req, res, next) => {
         get(req, res, next);

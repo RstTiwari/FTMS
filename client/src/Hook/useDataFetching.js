@@ -1,7 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
 import NotificationHandler from "EventHandler/NotificationHandler";
 import { useAuth } from "state/AuthProvider";
-import { setLocalData, getLocalData } from "Helper/FetchingLocalData";
 const useDataFetching = (entity, select, pageNo, pageSize, id, filters = {}) => {
     const [data, setData] = useState([]);
     const [total, setTotal] = useState(null);
@@ -12,17 +11,27 @@ const useDataFetching = (entity, select, pageNo, pageSize, id, filters = {}) => 
     const fetchData = useCallback(async () => {
         setIsLoading(true);
         try {
+            const requestFilters = JSON.parse(filterKey);
+            const columnFilters = requestFilters.columnFilters || {};
+            const hasColumnFilters = Object.values(columnFilters).some(
+                (columnFilter) =>
+                    columnFilter?.value !== undefined &&
+                    String(columnFilter.value).trim() !== ""
+            );
+            const payload = hasColumnFilters
+                ? { entity, columnFilters }
+                : {
+                      entity,
+                      pageNo,
+                      pageSize,
+                      select,
+                      ...requestFilters,
+                  };
             const response = await appApiCall(
                 "post",
-                "read",
-                {
-                    entity,
-                    pageNo,
-                    pageSize,
-                    select,
-                    ...(filters || {}),
-                },
-                { id: id }
+                hasColumnFilters ? "columnSearch" : "read",
+                payload,
+                hasColumnFilters ? {} : { id }
             );
 
             if (response.success) {
@@ -51,7 +60,7 @@ const useDataFetching = (entity, select, pageNo, pageSize, id, filters = {}) => 
             NotificationHandler.error(error.message);
         }
         setIsLoading(false);
-    }, [appApiCall, entity, pageNo, pageSize, id, filterKey]);
+    }, [appApiCall, entity, pageNo, pageSize, id, select, filterKey]);
     // Use useEffect to fetch data initially and whenever dependencies change
     useEffect(() => {
         fetchData();

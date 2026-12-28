@@ -5,7 +5,8 @@ import MoreActionDropDownData from "Data/MoreActionDropDownData";
 import StatusTableSelect from "components/Comman/StatusTableSelect";
 import { jsDateIntoDayjsDate } from "Helper/EpochConveter";
 import { normalizeStatusValue } from "Helper/entityStatus";
-import { Image, Input, Button } from "antd";
+import { useEffect, useState } from "react";
+import { Image, Input, InputNumber, Button, Select } from "antd";
 import { FilterOutlined } from "@ant-design/icons";
 
 const text = (value, details) => (
@@ -275,12 +276,154 @@ const AMOUNT_KEYS = new Set([
     "balance",
 ]);
 
+const parseFilterKey = (key, defaultOperator) => {
+    if (!key) return { value: "", operator: defaultOperator };
+    try {
+        const parsed = JSON.parse(key);
+        if (typeof parsed?.value === "string") {
+            return {
+                value: parsed.value,
+                operator: parsed.operator || defaultOperator,
+            };
+        }
+    } catch {
+        return { value: String(key), operator: defaultOperator };
+    }
+    return { value: "", operator: defaultOperator };
+};
+
+const RemoteColumnFilter = ({
+    columnKey,
+    columnLabel,
+    numeric,
+    selectedKeys,
+    setSelectedKeys,
+    confirm,
+    clearFilters,
+    onApplyColumnFilter,
+}) => {
+    const defaultOperator = numeric ? "equals" : "contains";
+    const selectedFilterKey = selectedKeys[0];
+    const initialFilter = parseFilterKey(selectedFilterKey, defaultOperator);
+    const [operator, setOperator] = useState(initialFilter.operator);
+    const [value, setValue] = useState(initialFilter.value);
+
+    useEffect(() => {
+        const nextFilter = parseFilterKey(selectedFilterKey, defaultOperator);
+        setOperator(nextFilter.operator);
+        setValue(nextFilter.value);
+    }, [selectedFilterKey, defaultOperator]);
+
+    const applyFilter = () => {
+        setSelectedKeys(
+            value === ""
+                ? []
+                : [JSON.stringify({ operator, value: String(value) })]
+        );
+        onApplyColumnFilter?.(columnKey);
+        confirm();
+    };
+
+    const resetFilter = () => {
+        setOperator(defaultOperator);
+        setValue("");
+        clearFilters?.();
+        setSelectedKeys([]);
+        confirm();
+    };
+
+    return (
+        <div
+            style={{ width: 210, padding: 12 }}
+            onKeyDown={(event) => event.stopPropagation()}
+        >
+            <label
+                htmlFor={`${columnKey}-filter-operator`}
+                style={{ display: "block", marginBottom: 6, color: "#667085" }}
+            >
+                Select Category
+            </label>
+            <Select
+                id={`${columnKey}-filter-operator`}
+                value={operator}
+                onChange={setOperator}
+                style={{ width: "100%", marginBottom: 12 }}
+                options={
+                    numeric
+                        ? [
+                              { label: "Equal To", value: "equals" },
+                              { label: "Contains", value: "contains" },
+                          ]
+                        : [
+                              { label: "Contains", value: "contains" },
+                              { label: "Equal To", value: "equals" },
+                          ]
+                }
+            />
+            <label
+                htmlFor={`${columnKey}-filter-value`}
+                style={{ display: "block", marginBottom: 6, color: "#667085" }}
+            >
+                {columnLabel}
+            </label>
+            {numeric ? (
+                <InputNumber
+                    id={`${columnKey}-filter-value`}
+                    value={value === "" ? null : Number(value)}
+                    onChange={(nextValue) =>
+                        setValue(nextValue === null ? "" : String(nextValue))
+                    }
+                    min={columnKey === "no" ? 0 : undefined}
+                    precision={columnKey === "no" ? 0 : undefined}
+                    style={{ width: "100%", marginBottom: 12 }}
+                />
+            ) : (
+                <Input
+                    id={`${columnKey}-filter-value`}
+                    value={value}
+                    onChange={(event) => setValue(event.target.value)}
+                    onPressEnter={applyFilter}
+                    style={{ marginBottom: 12 }}
+                />
+            )}
+            <div
+                style={{ display: "flex", justifyContent: "flex-end", gap: 8 }}
+            >
+                <Button
+                    onClick={resetFilter}
+                    style={{
+                        backgroundColor: "#f3f4f6",
+                        borderColor: "#f3f4f6",
+                        borderRadius: 18,
+                        color: "#667085",
+                    }}
+                >
+                    Clear
+                </Button>
+                <Button
+                    type="primary"
+                    danger
+                    onClick={applyFilter}
+                    style={{
+                        backgroundColor: "#f0143c",
+                        borderColor: "#f0143c",
+                        borderRadius: 18,
+                    }}
+                >
+                    Apply
+                </Button>
+            </div>
+        </div>
+    );
+};
+
 export const buildListColumns = ({
     entity,
     details = false,
     handlers = {},
     columnOptions = [],
     visibleKeys = [],
+    columnFilters = {},
 }) => {
     const renderers = COLUMN_RENDERERS[entity] || {};
     const visible = new Set(
@@ -293,48 +436,48 @@ export const buildListColumns = ({
 
     const dataColumns = columnOptions
         .filter((col) => visible.has(col.key) && renderers[col.key])
-        .map((col) => ({
-            title: (
-                <span className="list-col-title">{col.label}</span>
-            ),
-            dataIndex: col.key,
-            key: col.key,
-            align: AMOUNT_KEYS.has(col.key) ? "right" : "left",
-            width: AMOUNT_KEYS.has(col.key) ? 130 : 160,
-            filterIcon: (filtered) => (
-                <FilterOutlined style={{ color: filtered ? "#1677ff" : "#94a3b8" }} />
-            ),
-            filterDropdown: ({ setSelectedKeys, selectedKeys, confirm, clearFilters }) => (
-                <div style={{ padding: 8 }} onKeyDown={(e) => e.stopPropagation()}>
-                    <Input
-                        placeholder={`Filter ${col.label}`}
-                        value={selectedKeys[0]}
-                        onChange={(e) =>
-                            setSelectedKeys(e.target.value ? [e.target.value] : [])
-                        }
-                        onPressEnter={() => confirm()}
-                        style={{ marginBottom: 8, display: "block" }}
-                    />
-                    <Button type="link" size="small" onClick={() => confirm()}>
-                        Filter
-                    </Button>
-                    <Button
-                        type="link"
-                        size="small"
-                        onClick={() => {
-                            clearFilters?.();
-                            confirm();
-                        }}
-                    >
-                        Reset
-                    </Button>
-                </div>
-            ),
-            onFilter: (value, record) =>
-                JSON.stringify(record).toLowerCase().includes(String(value).toLowerCase()),
-            render: (_, record) =>
-                renderers[col.key](record, details, entity, handlers),
-        }));
+        .map((col) => {
+            const isNumericFilter = col.key === "no";
+            const isFilterableColumn =
+                ["no", "customer", "vendor"].includes(col.key) ||
+                (["customers", "vendors"].includes(entity) &&
+                    col.key === "name");
+
+            return {
+                title: <span className="list-col-title">{col.label}</span>,
+                dataIndex: col.key,
+                key: col.key,
+                align: AMOUNT_KEYS.has(col.key) ? "right" : "left",
+                width: AMOUNT_KEYS.has(col.key) ? 130 : 160,
+                ...(isFilterableColumn
+                    ? {
+                          filteredValue: columnFilters[col.key]
+                              ? [JSON.stringify(columnFilters[col.key])]
+                              : null,
+                          filterIcon: (filtered) => (
+                              <FilterOutlined
+                                  style={{
+                                      color: filtered ? "#f0143c" : "#94a3b8",
+                                  }}
+                              />
+                          ),
+                          filterDropdown: (props) => (
+                              <RemoteColumnFilter
+                                  {...props}
+                                  columnKey={col.key}
+                                  columnLabel={col.label}
+                                  numeric={isNumericFilter}
+                                  onApplyColumnFilter={
+                                      handlers.onApplyColumnFilter
+                                  }
+                              />
+                          ),
+                      }
+                    : {}),
+                render: (_, record) =>
+                    renderers[col.key](record, details, entity, handlers),
+            };
+        });
 
     if (!details && entity !== "customers") {
         dataColumns.push({

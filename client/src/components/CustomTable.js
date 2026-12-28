@@ -25,7 +25,7 @@ const CustomTable = ({
         },
     });
 
-    const handleTableChange = (nextPagination) => {
+    const handleTableChange = (nextPagination, filters, sorter) => {
         setTableParams({
             pagination: {
                 ...tableParams.pagination,
@@ -33,7 +33,7 @@ const CustomTable = ({
                 pageSize: nextPagination.pageSize,
             },
         });
-        onTableChange(nextPagination);
+        onTableChange(nextPagination, filters, sorter);
     };
 
     useEffect(() => {
