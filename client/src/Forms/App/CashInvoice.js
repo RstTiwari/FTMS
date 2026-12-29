@@ -264,6 +264,7 @@ const CashInvoice = ({ form, entity, tenantDefaults }) => {
                     updateInForm={(value) => form.setFieldValue("bank", value)}
                     preFillValue={form.getFieldValue("bank")}
                     type="bank"
+                    selectCashByDefault
                 />
             )}
             <FormItemCol

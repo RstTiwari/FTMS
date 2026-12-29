@@ -395,6 +395,13 @@ const DetailsLayout = () => {
                     partyId={selectedPartyId}
                     onSelectParty={setSelectedPartyId}
                     refreshKey={partyRefreshKey}
+                    canEditParty={canWriteEntity(profile, "customers")}
+                    canEditTransaction={(transactionEntity) =>
+                        canWriteEntity(profile, transactionEntity)
+                    }
+                    onPartyChanged={() =>
+                        setPartyRefreshKey((value) => value + 1)
+                    }
                 />
                 <CustomDialog
                     entity={entity}

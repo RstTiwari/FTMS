@@ -265,6 +265,8 @@ const CustomInput = ({
                     width={width}
                     updateInForm={updateInForm}
                     preFillValue={preFillValue}
+                    selectPrimaryByDefault={restProps.selectPrimaryByDefault}
+                    selectCashByDefault={restProps.selectCashByDefault}
                 />
             )
         default:

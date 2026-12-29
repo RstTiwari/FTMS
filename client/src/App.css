@@ -1466,6 +1466,16 @@
   overflow-x: auto;
 }
 
+.party-statement__table {
+  max-height: calc(100dvh - 360px);
+  overflow: auto;
+}
+
+.party-statement__table .erp-list-table {
+  max-height: none;
+  overflow: visible;
+}
+
 .party-statement__toolbar {
   display: flex;
   justify-content: flex-end;
@@ -1500,12 +1510,27 @@
   margin-bottom: 8px;
 }
 
-.party-workspace__detail-head h3 {
+.party-workspace__party-name {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   margin: 0 0 8px;
   font-size: 22px;
 }
 
-.party-workspace__detail-head p {
+.party-workspace__edit-party {
+  color: #2563eb;
+  font-size: 18px;
+}
+
+.party-workspace__edit-party:hover {
+  color: #1d4ed8 !important;
+}
+
+.party-workspace__contacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
   margin: 0;
   color: #6b7280;
   font-size: 12px;

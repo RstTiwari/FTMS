@@ -75,12 +75,15 @@ const manageTableChange = (value)=>{
                 </Row>
             </div>
         
-            <CustomTable
-                columns={data}
-                dataSource={result.data}
-                totalCount={result.data.length}
-                onTableChange = {manageTableChange}
-            />
+            <div className="party-statement__table">
+                <CustomTable
+                    columns={data}
+                    dataSource={result.data}
+                    totalCount={result.data.length}
+                    onTableChange={manageTableChange}
+                    pagination={false}
+                />
+            </div>
             <Row justify={"end"}>BALANCE DUE : {result.closingBalance}</Row>
         </div>
     );
