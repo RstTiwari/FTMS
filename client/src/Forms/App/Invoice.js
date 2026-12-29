@@ -228,6 +228,19 @@ const QuotationForm = ({ form, entity, tenantDefaults }) => {
                 updateInForm={(value) => handleItemsUpdate(value, "dueDate")}
             />
 
+            <FormItemCol
+                label="Select bank"
+                name="bank"
+                labelAlign="left"
+                labelCol={{ span: 8 }}
+                width="30vw"
+                form={form}
+                updateInForm={(value) => form.setFieldValue("bank", value)}
+                preFillValue={form.getFieldValue("bank")}
+                type="bank"
+                selectPrimaryByDefault
+            />
+
         <FormItemCol
                 label={"Driver Phone No"}
                 name={"deriverContactNo"}

@@ -60,7 +60,6 @@ export const LIST_COLUMNS = {
         col("quotationNo", "Quote / Proforma No"),
         col("customer", "Party Name", true, true),
         col("transaction", "Transaction"),
-        col("paymentType", "Payment Type"),
         col("grandTotal", "Amount"),
         col("balance", "Balance"),
         col("status", "Status", false),

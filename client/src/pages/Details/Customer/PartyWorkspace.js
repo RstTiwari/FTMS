@@ -1,10 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Input, Tabs, Table } from "antd";
-import { SearchOutlined } from "@ant-design/icons";
+import { Button, Input, Tabs, Table } from "antd";
+import { EditOutlined, SearchOutlined } from "@ant-design/icons";
 import { useAuth } from "state/AuthProvider";
 import PageLoader from "pages/PageLoader";
 import LeadgerDetails from "components/Comman/LeadgerDetails";
 import { jsDateIntoDayjsDate } from "Helper/EpochConveter";
+import CustomDialog from "components/CustomDialog";
+import UpdateCustomForm from "components/UpdateCustomForm";
 
 const money = (value) =>
     Number(value || 0).toLocaleString("en-IN", {
@@ -18,11 +20,19 @@ const addressText = (address) =>
         .filter(Boolean)
         .join(", ") || "—";
 
-const PartyWorkspace = ({ partyId, onSelectParty, refreshKey = 0 }) => {
+const PartyWorkspace = ({
+    partyId,
+    onSelectParty,
+    refreshKey = 0,
+    canEditParty = false,
+    canEditTransaction = () => false,
+    onPartyChanged,
+}) => {
     const { appApiCall } = useAuth();
     const [search, setSearch] = useState("");
     const [parties, setParties] = useState([]);
     const [details, setDetails] = useState(null);
+    const [editTarget, setEditTarget] = useState(null);
     const [loadingList, setLoadingList] = useState(true);
     const [loadingDetails, setLoadingDetails] = useState(true);
     const [activeTab, setActiveTab] = useState("overview");
@@ -78,7 +88,12 @@ const PartyWorkspace = ({ partyId, onSelectParty, refreshKey = 0 }) => {
     const overview = details?.overview || {};
 
     const transactionColumns = [
-        { title: "Type", dataIndex: "type", key: "type" },
+        {
+            title: "Type",
+            dataIndex: "type",
+            key: "type",
+            render: (value) => (value === "Sale" ? "Sale Invoice" : value),
+        },
         { title: "Number", dataIndex: "number", key: "number" },
         {
             title: "Date",
@@ -99,6 +114,26 @@ const PartyWorkspace = ({ partyId, onSelectParty, refreshKey = 0 }) => {
             key: "balance",
             align: "right",
             render: (value) => money(value),
+        },
+        {
+            title: "",
+            key: "actions",
+            align: "right",
+            render: (_, transaction) =>
+                canEditTransaction(transaction.entity) ? (
+                    <Button
+                        type="link"
+                        icon={<EditOutlined />}
+                        onClick={() =>
+                            setEditTarget({
+                                entity: transaction.entity,
+                                id: transaction.id,
+                            })
+                        }
+                    >
+                        Edit
+                    </Button>
+                ) : null,
         },
     ];
 
@@ -142,17 +177,35 @@ const PartyWorkspace = ({ partyId, onSelectParty, refreshKey = 0 }) => {
             <section className="party-workspace__detail">
                 <div className="party-workspace__detail-head">
                     <div>
-                        <h3>{party?.name || "Party"}</h3>
-                        <p>
-                            {party?.type === "VENDOR"
-                                ? "Vendor"
-                                : party?.type === "BOTH"
-                                ? "Customer & Vendor"
-                                : "Customer"}
-                            {" · "}
-                            Phone Number
-                        </p>
-                        <strong>{party?.phone || "—"}</strong>
+                        <h3 className="party-workspace__party-name">
+                            {party?.name || "Party"}
+                            {canEditParty && party && (
+                                <Button
+                                    className="party-workspace__edit-party"
+                                    type="text"
+                                    size="small"
+                                    aria-label="Edit party"
+                                    icon={<EditOutlined />}
+                                    onClick={() =>
+                                        setEditTarget({
+                                            entity: "customers",
+                                            id: party._id,
+                                        })
+                                    }
+                                />
+                            )}
+                        </h3>
+                        <div className="party-workspace__contacts">
+                            <span>
+                                {party?.type === "VENDOR"
+                                    ? "Vendor"
+                                    : party?.type === "BOTH"
+                                    ? "Customer & Vendor"
+                                    : "Customer"}
+                            </span>
+                            <span>Phone: {party?.phone || "—"}</span>
+                            <span>Email: {party?.email || "—"}</span>
+                        </div>
                     </div>
                 </div>
 
@@ -223,7 +276,8 @@ const PartyWorkspace = ({ partyId, onSelectParty, refreshKey = 0 }) => {
                                 size="small"
                                 columns={transactionColumns}
                                 dataSource={details?.transactions || []}
-                                pagination={{ pageSize: 10 }}
+                                pagination={false}
+                                scroll={{ y: 480 }}
                                 locale={{ emptyText: "No transactions found" }}
                             />
                         )}
@@ -237,6 +291,25 @@ const PartyWorkspace = ({ partyId, onSelectParty, refreshKey = 0 }) => {
                     </>
                 )}
             </section>
+            <CustomDialog
+                entity={editTarget?.entity || "customers"}
+                show={Boolean(editTarget)}
+                setShow={(show) => {
+                    if (!show) setEditTarget(null);
+                }}
+            >
+                {editTarget && (
+                    <UpdateCustomForm
+                        key={`${editTarget.entity}-${editTarget.id}`}
+                        entity={editTarget.entity}
+                        id={editTarget.id}
+                        closeModal={(reload) => {
+                            setEditTarget(null);
+                            if (reload) onPartyChanged?.();
+                        }}
+                    />
+                )}
+            </CustomDialog>
         </div>
     );
 };

@@ -30,7 +30,7 @@ export const buildBothPartyLedger = async ({
                 .lean(),
             checkDbForEntity("cashinvoices")
                 .find({ tenantId, customer: id })
-                .select("invoiceDate grandTotal prefix no suffix")
+                .select("invoiceDate grandTotal prefix no suffix type")
                 .lean(),
             checkDbForEntity("paymentsreceived")
                 .find({ tenantId, customer: id })
@@ -48,9 +48,10 @@ export const buildBothPartyLedger = async ({
 
     const entries = [
         ...invoices.map((row) => {
-            const amount = money(row.grandTotal);
+            const amount = Math.abs(money(row.grandTotal));
             const isReturn = row.type === "SALE RETURN";
             return {
+                _id: row._id,
                 date: new Date(row.invoiceDate),
                 voucherType: isReturn ? "Sale Return" : "Sales",
                 voucherNo: voucherNo(row),
@@ -59,15 +60,21 @@ export const buildBothPartyLedger = async ({
                 credit: isReturn ? amount : 0,
             };
         }),
-        ...cashInvoices.map((row) => ({
-            date: new Date(row.invoiceDate),
-            voucherType: "Cash Sale",
-            voucherNo: voucherNo(row),
-            particulars: "To SALES",
-            debit: money(row.grandTotal),
-            credit: 0,
-        })),
+        ...cashInvoices.map((row) => {
+            const amount = Math.abs(money(row.grandTotal));
+            const isReturn = row.type === "SALE RETURN";
+            return {
+                _id: row._id,
+                date: new Date(row.invoiceDate),
+                voucherType: isReturn ? "Sale Return" : "Cash Sale",
+                voucherNo: voucherNo(row),
+                particulars: isReturn ? "By SALE RETURN" : "To SALES",
+                debit: isReturn ? 0 : amount,
+                credit: isReturn ? amount : 0,
+            };
+        }),
         ...paymentsIn.map((row) => ({
+            _id: row._id,
             date: new Date(row.paymentDate),
             voucherType: "Receipt",
             voucherNo: voucherNo(row),
@@ -76,6 +83,7 @@ export const buildBothPartyLedger = async ({
             credit: money(row.amount),
         })),
         ...purchases.map((row) => ({
+            _id: row._id,
             date: new Date(row.purchaseDate),
             voucherType: "Purchase",
             voucherNo: voucherNo(row),
@@ -84,6 +92,7 @@ export const buildBothPartyLedger = async ({
             credit: money(row.grandTotal),
         })),
         ...paymentsOut.map((row) => ({
+            _id: row._id,
             date: new Date(row.paymentDate),
             voucherType: "Payment",
             voucherNo: voucherNo(row),
@@ -106,10 +115,11 @@ export const buildBothPartyLedger = async ({
     let runningBalance = openingNet;
     const data = [
         {
+            _id: "opening-balance",
             date: start,
             voucherType: "",
             voucherNo: "-",
-            particulars: "Brought Forward",
+            particulars: "Opening Balance",
             debit: openingNet > 0 ? openingNet : 0,
             credit: openingNet < 0 ? Math.abs(openingNet) : 0,
             balance: runningBalance,
