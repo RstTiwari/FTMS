@@ -275,23 +275,29 @@ const loadPartyTransactions = async (
         paymentsOut,
     ] = await Promise.all([
         invoiceDb.find(currentFilter)
-            .select("customer grandTotal type")
+            .select(
+                "customer grandTotal type prefix no suffix invoiceDate paymentReceived status"
+            )
             .lean(),
 
         cashDb.find(currentFilter)
-            .select("customer grandTotal type")
+            .select(
+                "customer grandTotal type prefix no suffix invoiceDate paymentReceived status"
+            )
             .lean(),
 
         paymentInDb.find(currentFilter)
-            .select("customer amount")
+            .select("customer amount prefix no suffix paymentDate")
             .lean(),
 
         purchaseDb.find(historicalPartyFilter)
-            .select("customer vendor grandTotal")
+            .select(
+                "customer vendor grandTotal prefix no suffix purchaseDate paymentMaded status"
+            )
             .lean(),
 
         paymentOutDb.find(historicalPartyFilter)
-            .select("customer vendor amount")
+            .select("customer vendor amount prefix no suffix paymentDate")
             .lean(),
     ]);
 
