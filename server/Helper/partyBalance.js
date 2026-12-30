@@ -35,7 +35,7 @@ export const finalizePartyTotals = (totals, party) => {
     totals.receivable = totals.totalSale - totals.saleReturns - totals.totalReceived;
     totals.payable = totals.totalPurchase - totals.totalPaid;
     totals.balance = totals.receivable - totals.payable + opening;
-    totals.toReceive = totals.balance > 0 ? totals.balance : 0;
-    totals.toPay = totals.balance < 0 ? Math.abs(totals.balance) : 0;
+    totals.toReceive = Math.max(totals.receivable, 0);
+    totals.toPay = Math.max(totals.payable, 0);
     return totals;
 };

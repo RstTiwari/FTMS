@@ -109,13 +109,6 @@ const PartyWorkspace = ({
             render: (value) => money(value),
         },
         {
-            title: "Balance",
-            dataIndex: "balance",
-            key: "balance",
-            align: "right",
-            render: (value) => money(value),
-        },
-        {
             title: "",
             key: "actions",
             align: "right",
