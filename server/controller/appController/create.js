@@ -1,4 +1,5 @@
 import checkDbForEntity from "../../Helper/databaseSelector.js";
+import findDuplicateParty from "../../Helper/findDuplicateParty.js";
 import { normalizePartyValues } from "../../Helper/normalizeParty.js";
 import validateInvoiceReference from "../../Helper/validateInvoiceReference.js";
 
@@ -41,6 +42,19 @@ const create = async (req, res, next) => {
         }
         if (entity === "customers" || entity === "vendors") {
             normalizePartyValues(values);
+            if (typeof values.name === "string") {
+                values.name = values.name.trim();
+            }
+            const duplicateParty = await findDuplicateParty(dataBase, {
+                name: values.name,
+                tenantId,
+            });
+            if (duplicateParty) {
+                return res.status(409).json({
+                    success: 0,
+                    message: "A party with this name already exists.",
+                });
+            }
         }
         let newData = new dataBase(values);
         let savedata = await newData.save({req});

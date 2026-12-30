@@ -1,4 +1,5 @@
 import checkDbForEntity from "../../Helper/databaseSelector.js";
+import findDuplicateParty from "../../Helper/findDuplicateParty.js";
 import { normalizePartyValues } from "../../Helper/normalizeParty.js";
 import validateInvoiceReference from "../../Helper/validateInvoiceReference.js";
 
@@ -25,6 +26,22 @@ const update = async (req, res, next) => {
 
         if (entity === "customers" || entity === "vendors") {
             normalizePartyValues(values);
+            if (Object.prototype.hasOwnProperty.call(values, "name")) {
+                if (typeof values.name === "string") {
+                    values.name = values.name.trim();
+                }
+                const duplicateParty = await findDuplicateParty(database, {
+                    name: values.name,
+                    tenantId,
+                    excludeId: existingObj._id,
+                });
+                if (duplicateParty) {
+                    return res.status(409).json({
+                        success: 0,
+                        message: "A party with this name already exists.",
+                    });
+                }
+            }
         }
         if (entity === "products" && Array.isArray(values.components)) {
             values.components = values.components
