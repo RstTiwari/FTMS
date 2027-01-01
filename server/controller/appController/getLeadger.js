@@ -1,6 +1,7 @@
 
 import checkDbForEntity from "../../Helper/databaseSelector.js";
 import { resolvePeriodRange } from "../../Helper/periodRange.js";
+import { buildBothPartyLedger } from "../../Helper/partyLedger.js";
 import { openingSigned } from "../../Helper/partyBalance.js";
 
 const money = (value) => Number(value || 0);
@@ -44,12 +45,14 @@ const getLeadger = async (req, res, next) => {
 
         const tenantId = req.tenantId;
 
-        if (!tenantId || !id) {
+        if (!tenantId || !id || !type) {
             return res.status(400).json({
                 success: 0,
                 message: "Missing required query parameters.",
             });
         }
+
+        const tenantIdVariants = uniqueValues([tenantId, String(tenantId)]);
 
         // =====================================
         // PERIOD
@@ -69,8 +72,6 @@ const getLeadger = async (req, res, next) => {
         const vendorDb = checkDbForEntity("vendors");
 
         const invoiceDb = checkDbForEntity("invoices");
-        const cashInvoiceDb = checkDbForEntity("cashinvoices");
-
         const purchaseDb = checkDbForEntity("purchases");
 
         const receivedDb = checkDbForEntity("paymentsreceived");
@@ -84,7 +85,7 @@ const getLeadger = async (req, res, next) => {
 
         const partyData = await partyDb.findOne({
             _id: id,
-            tenantId,
+            tenantId: { $in: tenantIdVariants },
         }).lean();
 
         if (!partyData) {
@@ -94,9 +95,37 @@ const getLeadger = async (req, res, next) => {
             });
         }
 
+        const partyKind =
+            partyData.type ||
+            (type === "vendors" ? "VENDOR" : "CUSTOMER");
+        const isBoth = partyKind === "BOTH";
+        const isCustomerLedger =
+            !isBoth &&
+            type !== "vendors" &&
+            partyKind !== "VENDOR";
+
         const organization = await tenantDb.findOne({
             _id: tenantId,
         }).lean();
+
+        if (isBoth) {
+            const result = await buildBothPartyLedger({
+                tenantId,
+                party: partyData,
+                organization,
+                start,
+                end,
+                period,
+            });
+
+            return res.json({
+                success: 1,
+                message: "Fetched Ledger Successfully",
+                result,
+            });
+        }
+
+        const activeOnly = { removed: { $ne: true } };
 
         // =====================================
         // LEGACY VENDOR LOOKUP
@@ -158,17 +187,17 @@ const getLeadger = async (req, res, next) => {
 
         const partyIds = uniqueValues([
             partyData._id,
-            legacyVendor?._id,
+            !isCustomerLedger ? legacyVendor?._id : null,
         ]);
 
-        // =====================================
-        // TENANT IDS
-        // =====================================
-
         const tenantIds = uniqueValues([
-            tenantId,
+            ...tenantIdVariants,
             partyData.tenantId,
-            legacyVendor?.tenantId,
+            partyData.tenantId && String(partyData.tenantId),
+            !isCustomerLedger && legacyVendor?.tenantId,
+            !isCustomerLedger &&
+                legacyVendor?.tenantId &&
+                String(legacyVendor.tenantId),
         ]);
 
         // =====================================
@@ -183,30 +212,18 @@ const getLeadger = async (req, res, next) => {
         // TRANSACTION FILTERS
         // =====================================
 
-        // Sales invoices and receipts.
         const customerFilter = buildPartyFilter(
             tenantIds,
             partyIds,
             ["customer"]
         );
 
-        // Cash invoices are queried separately.
-        const cashInvoiceFilter = buildPartyFilter(
-            tenantIds,
-            partyIds,
-            ["customer"]
-        );
-
-        // Purchases can contain either the migrated
-        // customer reference or the old vendor reference.
         const purchaseFilter = buildPartyFilter(
             tenantIds,
             partyIds,
             ["customer", "vendor", "vendorId", "party", "partyId"]
         );
 
-        // Outgoing payments can have a different
-        // reference field from purchases.
         const paymentMadeFilter = buildPartyFilter(
             tenantIds,
             partyIds,
@@ -220,69 +237,54 @@ const getLeadger = async (req, res, next) => {
             ]
         );
 
-        // =====================================
-        // FETCH ALL TRANSACTIONS
-        // =====================================
+        const emptyPromise = Promise.resolve([]);
 
         const [
             invoices,
-            cashInvoices,
             purchases,
             paymentsReceived,
             paymentsMade,
         ] = await Promise.all([
-            invoiceDb.find({
-                ...customerFilter,
-                ...beforeEnd("invoiceDate"),
-            }).lean(),
+            isCustomerLedger
+                ? invoiceDb
+                      .find({
+                          ...customerFilter,
+                          ...activeOnly,
+                          ...beforeEnd("invoiceDate"),
+                      })
+                      .lean()
+                : emptyPromise,
 
-            cashInvoiceDb.find({
-                ...cashInvoiceFilter,
-                ...beforeEnd("invoiceDate"),
-            }).lean(),
+            isCustomerLedger
+                ? emptyPromise
+                : purchaseDb
+                      .find({
+                          ...purchaseFilter,
+                          ...activeOnly,
+                          ...beforeEnd("purchaseDate"),
+                      })
+                      .lean(),
 
-            purchaseDb.find({
-                ...purchaseFilter,
-                ...beforeEnd("purchaseDate"),
-            }).lean(),
+            isCustomerLedger
+                ? receivedDb
+                      .find({
+                          ...customerFilter,
+                          ...activeOnly,
+                          ...beforeEnd("paymentDate"),
+                      })
+                      .lean()
+                : emptyPromise,
 
-            receivedDb.find({
-                ...customerFilter,
-                ...beforeEnd("paymentDate"),
-            }).lean(),
-
-            madeDb.find({
-                ...paymentMadeFilter,
-                ...beforeEnd("paymentDate"),
-            }).lean(),
+            isCustomerLedger
+                ? emptyPromise
+                : madeDb
+                      .find({
+                          ...paymentMadeFilter,
+                          ...activeOnly,
+                          ...beforeEnd("paymentDate"),
+                      })
+                      .lean(),
         ]);
-
-        console.log("========== LEDGER DEBUG ==========");
-
-        console.log("PARTY:", {
-            id: String(partyData._id),
-            name: partyData.name,
-            tenantId: String(tenantId),
-        });
-
-        console.log("DATE RANGE:", {
-            start,
-            end,
-        });
-
-        console.log("TRANSACTION COUNTS:", {
-            invoices: invoices.length,
-            cashInvoices: cashInvoices.length,
-            purchases: purchases.length,
-            paymentsReceived: paymentsReceived.length,
-            paymentsMade: paymentsMade.length,
-        });
-
-        console.log("CASH INVOICE DOCUMENTS:", cashInvoices);
-
-        console.log("INVOICE DOCUMENTS:", invoices);
-
-        console.log("=================================");
 
         // =====================================
         // NORMALIZE TRANSACTIONS
@@ -332,77 +334,50 @@ const getLeadger = async (req, res, next) => {
         // SALES INVOICES
         // =====================================
 
-        addTransaction({
-            items: invoices,
-            dateKey: "invoiceDate",
-            voucherType: "Sales",
-            particulars: "To SALES",
+        if (isCustomerLedger) {
+            addTransaction({
+                items: invoices,
+                dateKey: "invoiceDate",
+                voucherType: "Sales",
+                particulars: "To SALES",
 
-            getDebit: (item, amount) =>
-                item.type === "SALE RETURN" ? 0 : amount,
+                getDebit: (item, amount) =>
+                    item.type === "SALE RETURN" ? 0 : amount,
 
-            getCredit: (item, amount) =>
-                item.type === "SALE RETURN" ? amount : 0,
-        });
+                getCredit: (item, amount) =>
+                    item.type === "SALE RETURN" ? amount : 0,
+            });
 
-        // =====================================
-        // CASH INVOICES
-        // =====================================
+            addTransaction({
+                items: paymentsReceived,
+                dateKey: "paymentDate",
+                voucherType: "Receipt",
+                particulars: "By BANK",
 
-        addTransaction({
-            items: cashInvoices,
-            dateKey: "invoiceDate",
-            voucherType: "Cash Sale",
-            particulars: "To SALES",
+                getDebit: () => 0,
+                getCredit: (item, amount) => amount,
+            });
+        } else {
+            addTransaction({
+                items: purchases,
+                dateKey: "purchaseDate",
+                voucherType: "Purchase",
+                particulars: "By PURCHASE",
 
-            getDebit: (item, amount) =>
-                item.type === "SALE RETURN" ? 0 : amount,
+                getDebit: () => 0,
+                getCredit: (item, amount) => amount,
+            });
 
-            getCredit: (item, amount) =>
-                item.type === "SALE RETURN" ? amount : 0,
-        });
+            addTransaction({
+                items: paymentsMade,
+                dateKey: "paymentDate",
+                voucherType: "Payment",
+                particulars: "To BANK",
 
-        // =====================================
-        // PURCHASES
-        // =====================================
-
-        addTransaction({
-            items: purchases,
-            dateKey: "purchaseDate",
-            voucherType: "Purchase",
-            particulars: "By PURCHASE",
-
-            getDebit: () => 0,
-            getCredit: (item, amount) => amount,
-        });
-
-        // =====================================
-        // PAYMENTS RECEIVED
-        // =====================================
-
-        addTransaction({
-            items: paymentsReceived,
-            dateKey: "paymentDate",
-            voucherType: "Receipt",
-            particulars: "By BANK",
-
-            getDebit: () => 0,
-            getCredit: (item, amount) => amount,
-        });
-
-        // =====================================
-        // PAYMENTS MADE
-        // =====================================
-
-        addTransaction({
-            items: paymentsMade,
-            dateKey: "paymentDate",
-            voucherType: "Payment",
-            particulars: "To BANK",
-
-            getDebit: (item, amount) => amount,
-            getCredit: () => 0,
-        });
+                getDebit: (item, amount) => amount,
+                getCredit: () => 0,
+            });
+        }
 
         // =====================================
         // SORT TRANSACTIONS
@@ -507,7 +482,6 @@ const getLeadger = async (req, res, next) => {
 
                 transactionCounts: {
                     invoices: invoices.length,
-                    cashInvoices: cashInvoices.length,
                     purchases: purchases.length,
                     paymentsReceived: paymentsReceived.length,
                     paymentsMade: paymentsMade.length,
