@@ -194,8 +194,6 @@ const loadPartyTransactions = async (
     parties = []
 ) => {
     const invoiceDb = checkDbForEntity("invoices");
-    const cashDb = checkDbForEntity("cashinvoices");
-
     const paymentInDb = checkDbForEntity("paymentsreceived");
 
     const purchaseDb = checkDbForEntity("purchases");
@@ -269,18 +267,11 @@ const loadPartyTransactions = async (
 
     const [
         invoices,
-        cashInvoices,
         paymentsIn,
         purchases,
         paymentsOut,
     ] = await Promise.all([
         invoiceDb.find(currentFilter)
-            .select(
-                "customer grandTotal type prefix no suffix invoiceDate paymentReceived status"
-            )
-            .lean(),
-
-        cashDb.find(currentFilter)
             .select(
                 "customer grandTotal type prefix no suffix invoiceDate paymentReceived status"
             )
@@ -303,7 +294,6 @@ const loadPartyTransactions = async (
 
     return {
         invoices,
-        cashInvoices,
         paymentsIn,
         purchases,
         paymentsOut,
@@ -325,7 +315,6 @@ const calculatePartyTotals = (
 
     const {
         invoices,
-        cashInvoices,
         paymentsIn,
         purchases,
         paymentsOut,
@@ -333,19 +322,6 @@ const calculatePartyTotals = (
 
     // Sales invoices
     invoices.forEach((row) => {
-        if (
-            getMappedParty(
-                row,
-                referenceMap,
-                ["customer"]
-            ) === String(party._id)
-        ) {
-            addSale(totals, row);
-        }
-    });
-
-    // Cash invoices
-    cashInvoices.forEach((row) => {
         if (
             getMappedParty(
                 row,
@@ -546,7 +522,6 @@ export const getPartyDetails = async (
 
         const {
             invoices,
-            cashInvoices,
             paymentsIn,
             purchases,
             paymentsOut,
@@ -604,27 +579,6 @@ export const getPartyDetails = async (
                     row.type === "SALE RETURN"
                         ? "Sale Return"
                         : "Sale",
-                number: docNo(row),
-                date: row.invoiceDate,
-                total: money(row.grandTotal),
-                balance:
-                    money(row.grandTotal) -
-                    money(row.paymentReceived),
-                status: row.status,
-            })
-        );
-
-        // Cash invoices
-        addRows(
-            cashInvoices,
-            ["customer"],
-            (row) => ({
-                id: row._id,
-                entity: "cashinvoices",
-                type:
-                    row.type === "SALE RETURN"
-                        ? "Cash Sale Return"
-                        : "Cash Sale",
                 number: docNo(row),
                 date: row.invoiceDate,
                 total: money(row.grandTotal),
@@ -722,10 +676,6 @@ export const getPartyDetails = async (
                     quotationCount: quotations.length,
 
                     invoiceCount: invoices.filter(
-                        (row) => row.type !== "SALE RETURN"
-                    ).length,
-
-                    cashInvoiceCount: cashInvoices.filter(
                         (row) => row.type !== "SALE RETURN"
                     ).length,
 

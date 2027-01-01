@@ -22,13 +22,9 @@ export const buildBothPartyLedger = async ({
     period,
 }) => {
     const id = party._id;
-    const [invoices, cashInvoices, paymentsIn, purchases, paymentsOut] =
+    const [invoices, paymentsIn, purchases, paymentsOut] =
         await Promise.all([
             checkDbForEntity("invoices")
-                .find({ tenantId, customer: id })
-                .select("invoiceDate grandTotal prefix no suffix type")
-                .lean(),
-            checkDbForEntity("cashinvoices")
                 .find({ tenantId, customer: id })
                 .select("invoiceDate grandTotal prefix no suffix type")
                 .lean(),
@@ -54,19 +50,6 @@ export const buildBothPartyLedger = async ({
                 _id: row._id,
                 date: new Date(row.invoiceDate),
                 voucherType: isReturn ? "Sale Return" : "Sales",
-                voucherNo: voucherNo(row),
-                particulars: isReturn ? "By SALE RETURN" : "To SALES",
-                debit: isReturn ? 0 : amount,
-                credit: isReturn ? amount : 0,
-            };
-        }),
-        ...cashInvoices.map((row) => {
-            const amount = Math.abs(money(row.grandTotal));
-            const isReturn = row.type === "SALE RETURN";
-            return {
-                _id: row._id,
-                date: new Date(row.invoiceDate),
-                voucherType: isReturn ? "Sale Return" : "Cash Sale",
                 voucherNo: voucherNo(row),
                 particulars: isReturn ? "By SALE RETURN" : "To SALES",
                 debit: isReturn ? 0 : amount,
