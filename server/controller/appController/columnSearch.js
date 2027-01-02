@@ -1,11 +1,12 @@
 import checkDbForEntity from "../../Helper/databaseSelector.js";
 import { hydrateVendorField } from "../../Helper/hydrateVendor.js";
 import { summarizeList } from "../../Helper/listQuery.js";
+import { resolveListSort } from "../../constants/listColumns.js";
 import { applyColumnFilters } from "./read.js";
 
 const columnSearch = async (req, res, next) => {
     try {
-        const { entity, columnFilters } = req.body || {};
+        const { entity, columnFilters, sortField, sortOrder } = req.body || {};
         const activeFilters =
             columnFilters && typeof columnFilters === "object"
                 ? Object.entries(columnFilters).filter(
@@ -60,8 +61,9 @@ const columnSearch = async (req, res, next) => {
             });
         }
 
+        const sort = resolveListSort(entity, sortField, sortOrder, true);
         const data = await Model.find(filter)
-            .sort({ createdAt: -1, _id: -1 })
+            .sort(sort)
             .populate([
                 {
                     path: "customer",

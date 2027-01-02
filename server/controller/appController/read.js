@@ -6,11 +6,53 @@ import {
     summarizeList,
     withMonthChange,
 } from "../../Helper/listQuery.js";
-import { getListColumnCatalog } from "../../constants/listColumns.js";
+import {
+    ENTITY_DOCUMENT_DATE_FIELD,
+    getListColumnCatalog,
+    resolveListSort,
+} from "../../constants/listColumns.js";
 import legacyVendorDb from "../../models/appModels/vendor.js";
 import { attachBalances } from "./getPartyDetails.js";
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+const parseFilterDate = (raw) => {
+    const value = String(raw || "").trim();
+    const dmy = value.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/);
+    if (dmy) {
+        const year =
+            dmy[3].length === 2
+                ? 2000 + Number(dmy[3])
+                : Number(dmy[3]);
+        const date = new Date(year, Number(dmy[2]) - 1, Number(dmy[1]));
+        return Number.isNaN(date.getTime()) ? null : date;
+    }
+    const ymd = value.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/);
+    if (ymd) {
+        const date = new Date(
+            Number(ymd[1]),
+            Number(ymd[2]) - 1,
+            Number(ymd[3])
+        );
+        return Number.isNaN(date.getTime()) ? null : date;
+    }
+    return null;
+};
+
+const dateFieldKeysForEntity = (entity) => {
+    const catalogEntity =
+        entity === "salereturns"
+            ? "invoices"
+            : entity === "purchaseorders"
+              ? "purchases"
+              : entity;
+    const primary = ENTITY_DOCUMENT_DATE_FIELD[catalogEntity];
+    return new Set(
+        [primary, "invoiceDate", "quoteDate", "purchaseDate", "paymentDate", "expenseDate", "challanDate", "startDate", "recivedDate"].filter(
+            Boolean
+        )
+    );
+};
 
 export const applyColumnFilters = async (
     filter,
@@ -48,6 +90,34 @@ export const applyColumnFilters = async (
         operator === "equals" ? `^${escapedValue}$` : escapedValue,
         "i"
     );
+
+    const dateFields = dateFieldKeysForEntity(entity);
+    if (dateFields.has(columnKey)) {
+        if (operator === "equals") {
+            const parsed = parseFilterDate(value);
+            if (!parsed) return false;
+            const start = new Date(parsed);
+            start.setHours(0, 0, 0, 0);
+            const end = new Date(parsed);
+            end.setHours(23, 59, 59, 999);
+            filter[columnKey] = { $gte: start, $lte: end };
+            return true;
+        }
+        filter.$expr = {
+            $regexMatch: {
+                input: {
+                    $dateToString: {
+                        format: "%d/%m/%Y",
+                        date: `$${columnKey}`,
+                        onNull: "",
+                    },
+                },
+                regex: escapedValue,
+                options: "i",
+            },
+        };
+        return true;
+    }
 
     if (columnKey === "no") {
         const numericValue = Number(value);
@@ -103,8 +173,17 @@ export const applyColumnFilters = async (
 
 const read = async (req, res, next) => {
     try {
-        let { entity, pageNo, pageSize, fromDate, toDate, status, bank, search } =
-            req.body;
+        let {
+            entity,
+            pageNo,
+            pageSize,
+            fromDate,
+            toDate,
+            status,
+            bank,
+            sortField,
+            sortOrder,
+        } = req.body;
         const { columnFilters } = req.body;
         let { id } = req.query;
         let tenantId = req.tenantId;
@@ -142,11 +221,12 @@ const read = async (req, res, next) => {
             },
         ];
 
-        const sort = hasColumnFilter
-            ? { createdAt: -1, _id: -1 }
-            : entity === "invoices"
-                ? { invoiceDate: -1, _id: -1 }
-                : { _id: -1 };
+        const sort = resolveListSort(
+            entity,
+            sortField,
+            sortOrder,
+            hasColumnFilter
+        );
         let matched = await dataBase
             .find(filter)
             .sort(sort)
@@ -154,13 +234,6 @@ const read = async (req, res, next) => {
             .lean();
 
         await hydrateVendorField(matched);
-
-        if (search?.trim()) {
-            const needle = search.trim().toLowerCase();
-            matched = matched.filter((row) =>
-                JSON.stringify(row).toLowerCase().includes(needle)
-            );
-        }
 
         const total = matched.length;
         const currentSummary = summarizeList(entity, matched);

@@ -241,7 +241,8 @@ const QuotationForm = ({ form, entity, tenantDefaults }) => {
             <FormItemCol
                 label={"Attn"}
                 name={"attn"}
-                type={"text"}
+                type={"select"}
+                entity={"Attn"}
                 width={"30vw"}
                 labelCol={{ span: 8 }}
                 entityName="attn"

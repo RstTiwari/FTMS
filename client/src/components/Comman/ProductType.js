@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Select, Button, Divider, Modal, Input, Row, Space } from "antd";
 import { productCategory } from "../../Data/ProductData";
+import { vyaparFieldDropdownProps } from "Helper/formLayoutConfig";
 const ProductType = ({ width = "15vw", updateInForm, preFillValue ,options}) => {
     const [value, setValue] = useState(preFillValue);
 
@@ -21,8 +22,7 @@ const ProductType = ({ width = "15vw", updateInForm, preFillValue ,options}) => 
           options={options}
           onChange={handleChange}
           style={{ width: width }}
-          getPopupContainer={(trigger) => document.body}
-          dropdownStyle={{ position: "fixed", zIndex: 20000000 }}
+          {...vyaparFieldDropdownProps}
           dropdownRender={(menu) => {
             return (
               <>

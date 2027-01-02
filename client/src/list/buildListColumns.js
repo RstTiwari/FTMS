@@ -8,6 +8,12 @@ import { normalizeStatusValue } from "Helper/entityStatus";
 import { useEffect, useState } from "react";
 import { Image, Input, InputNumber, Button, Select } from "antd";
 import { FilterOutlined } from "@ant-design/icons";
+import {
+    getDocumentDateField,
+    isNumericTableFilterColumn,
+    isTableFilterColumn,
+    isTableSortColumn,
+} from "./listColumnMeta";
 
 const text = (value, details) => (
     <Taglabel type="text" text={value || "—"} details={details} />
@@ -149,7 +155,7 @@ const COLUMN_RENDERERS = {
         balance: (r) => text(money((r.grandTotal || 0) - (r.paymentReceived || 0))),
         grossTotal: (r, d) => amount(r.grossTotal, d),
         taxAmount: (r, d) => amount(r.taxAmount, d),
-        grandTotal: (r) => text(money(r.grandTotal)),
+        grandTotal: (r, d) => amount(r.grandTotal, d),
         paymentReceived: (r) => text(money(r.paymentReceived)),
         type: (r, d) => text(r.type, d),
         vehicleNo: (r, d) => text(r.vehicleNo, d),
@@ -264,6 +270,13 @@ const COLUMN_RENDERERS = {
     },
 };
 
+Object.keys(COLUMN_RENDERERS).forEach((entityKey) => {
+    if (!COLUMN_RENDERERS[entityKey].updatedAt) {
+        COLUMN_RENDERERS[entityKey].updatedAt = (r) =>
+            text(dateTime(r.updatedAt));
+    }
+});
+
 const AMOUNT_KEYS = new Set([
     "grossTotal",
     "taxAmount",
@@ -296,6 +309,7 @@ const RemoteColumnFilter = ({
     columnKey,
     columnLabel,
     numeric,
+    dateField,
     selectedKeys,
     setSelectedKeys,
     confirm,
@@ -381,6 +395,9 @@ const RemoteColumnFilter = ({
                 <Input
                     id={`${columnKey}-filter-value`}
                     value={value}
+                    placeholder={
+                        dateField ? "DD/MM/YYYY or partial" : undefined
+                    }
                     onChange={(event) => setValue(event.target.value)}
                     onPressEnter={applyFilter}
                     style={{ marginBottom: 12 }}
@@ -437,11 +454,14 @@ export const buildListColumns = ({
     const dataColumns = columnOptions
         .filter((col) => visible.has(col.key) && renderers[col.key])
         .map((col) => {
-            const isNumericFilter = col.key === "no";
-            const isFilterableColumn =
-                ["no", "customer", "vendor"].includes(col.key) ||
-                (["customers", "vendors"].includes(entity) &&
-                    col.key === "name");
+            const isNumericFilter = isNumericTableFilterColumn(
+                entity,
+                col.key
+            );
+            const isDateFilter =
+                getDocumentDateField(entity) === col.key;
+            const isFilterableColumn = isTableFilterColumn(entity, col.key);
+            const isSortableColumn = isTableSortColumn(entity, col.key);
 
             return {
                 title: <span className="list-col-title">{col.label}</span>,
@@ -449,6 +469,15 @@ export const buildListColumns = ({
                 key: col.key,
                 align: AMOUNT_KEYS.has(col.key) ? "right" : "left",
                 width: AMOUNT_KEYS.has(col.key) ? 130 : 160,
+                ...(isSortableColumn
+                    ? {
+                          sorter: true,
+                          sortOrder:
+                              handlers.sortField === col.key
+                                  ? handlers.sortOrder || null
+                                  : null,
+                      }
+                    : {}),
                 ...(isFilterableColumn
                     ? {
                           filteredValue: columnFilters[col.key]
@@ -467,6 +496,7 @@ export const buildListColumns = ({
                                   columnKey={col.key}
                                   columnLabel={col.label}
                                   numeric={isNumericFilter}
+                                  dateField={isDateFilter}
                                   onApplyColumnFilter={
                                       handlers.onApplyColumnFilter
                                   }

@@ -1,6 +1,7 @@
 import React from "react";
 import { Select } from "antd";
 import { taxPercent } from "../../Data/PaymentReceivedData";
+import { vyaparFieldDropdownProps } from "Helper/formLayoutConfig";
 
 const TaxPercent = ({
   entity,
@@ -21,9 +22,8 @@ const TaxPercent = ({
       options={taxPercent}       // your options array
       onChange={handleChange}
       style={{ width }}
-      getPopupContainer={() => document.body}
-      dropdownStyle={{ position: "fixed", zIndex: 20000000 }}
-      placeholder="Select Tax Percent"
+      {...vyaparFieldDropdownProps}
+      placeholder="Select tax"
     />
   );
 };

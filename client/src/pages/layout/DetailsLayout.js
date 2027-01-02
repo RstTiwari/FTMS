@@ -74,6 +74,10 @@ const DetailsLayout = () => {
     const [selectedStatus, setSelectedStatus] = useState("");
     const [columnFilters, setColumnFilters] = useState({});
     const [columnFilterEntity, setColumnFilterEntity] = useState(entity);
+    const [tableSort, setTableSort] = useState({
+        field: null,
+        order: null,
+    });
     const pendingColumnFilterKey = useRef(null);
     const [reportLoading, setReportLoading] = useState(false);
     const [bank, setBank] = useState("");
@@ -124,6 +128,8 @@ const DetailsLayout = () => {
             status: selectedStatus,
             bank,
             columnFilters: activeColumnFilters,
+            sortField: tableSort.field || undefined,
+            sortOrder: tableSort.order || undefined,
         }
     );
 
@@ -244,8 +250,19 @@ const DetailsLayout = () => {
                   "CANCELLED",
               ];
 
-    const onTableChange = (pagination, filters = {}) => {
+    const onTableChange = (pagination, filters = {}, sorter = {}) => {
         const { current: nextPage, pageSize: nextPageSize } = pagination;
+        const sortField = sorter?.field || sorter?.columnKey;
+        if (sortField && (sorter.order === "ascend" || sorter.order === "descend")) {
+            setTableSort({ field: sortField, order: sorter.order });
+            if (Number(pageNo) !== 1) {
+                navigate(`/app/${tenantId}/${entity}/1/${pageSize}`, {
+                    replace: true,
+                });
+            }
+        } else if (sorter && Object.keys(sorter).length) {
+            setTableSort({ field: null, order: null });
+        }
         const appliedFilters = Object.fromEntries(
             Object.entries(filters)
                 .map(([key, values]) => [
@@ -286,6 +303,7 @@ const DetailsLayout = () => {
         setSelectedStatus("");
         setBank("");
         setColumnFilters({});
+        setTableSort({ field: null, order: null });
         applyMonth("this-month");
     };
 
@@ -328,6 +346,7 @@ const DetailsLayout = () => {
         setSelectedPartyId(null);
         setColumnFilters({});
         setColumnFilterEntity(entity);
+        setTableSort({ field: null, order: null });
     }, [entity]);
 
     useEffect(() => {
@@ -607,6 +626,8 @@ const DetailsLayout = () => {
                             onApplyColumnFilter: (columnKey) => {
                                 pendingColumnFilterKey.current = columnKey;
                             },
+                            sortField: tableSort.field,
+                            sortOrder: tableSort.order,
                         },
                         columnOptions,
                         visibleKeys,
