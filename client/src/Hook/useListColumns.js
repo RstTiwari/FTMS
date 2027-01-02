@@ -3,12 +3,19 @@ import { useParams } from "react-router-dom";
 import { useAuth } from "state/AuthProvider";
 import NotificationHandler from "EventHandler/NotificationHandler";
 import { getDefaultVisibleKeys, getVisibleColumnKeys } from "Helper/listColumns";
+import { reconcileListColumnOptions } from "list/entityListCatalogs";
 
 const useListColumns = (entity) => {
     const { tenantId } = useParams();
     const { appApiCall } = useAuth();
-    const [columns, setColumns] = useState([]);
+    const [columns, setColumns] = useState(() =>
+        reconcileListColumnOptions(entity, [])
+    );
     const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        setColumns(reconcileListColumnOptions(entity, []));
+    }, [entity]);
 
     const fetchColumns = useCallback(async () => {
         if (!entity || !tenantId) return;
@@ -21,11 +28,14 @@ const useListColumns = (entity) => {
                 { entity, tenantId }
             );
             if (response.success) {
-                setColumns(response.result || []);
+                setColumns(
+                    reconcileListColumnOptions(entity, response.result || [])
+                );
             } else {
                 NotificationHandler.error(
                     response.message || "Failed to load columns"
                 );
+                setColumns(reconcileListColumnOptions(entity, []));
             }
         } catch (error) {
             NotificationHandler.error(error.message || "Failed to load columns");
@@ -42,7 +52,9 @@ const useListColumns = (entity) => {
             { entity, tenantId }
         );
         if (response.success) {
-            setColumns(response.result || []);
+            setColumns(
+                reconcileListColumnOptions(entity, response.result || [])
+            );
             return true;
         }
         NotificationHandler.error(

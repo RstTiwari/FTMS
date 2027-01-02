@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, useMemo } from "react";
 import {
     Form,
     Table,
@@ -22,19 +22,20 @@ import { useParams } from "react-router-dom";
 import { useAuth } from "state/AuthProvider";
 import NotificationHandler from "EventHandler/NotificationHandler";
 import CoustomButton from "components/Comman/CoustomButton";
-import { getFormLayoutSettings } from "Helper/formLayoutConfig";
+import {
+    getFormLayoutSettings,
+    ITEM_TABLE_COLUMN_WIDTHS,
+} from "Helper/formLayoutConfig";
 import ItemImageUpload from "components/Comman/ItemImageUpload";
 
 const CustomFormTableList = ({ form }) => {
     const { entity, tenantId } = useParams();
     const { appApiCall } = useAuth();
-    const [productImageRows, setProductImageRows] = useState({});
     const unitOptions = getFormLayoutSettings(tenantId).unitOptions;
-    const clearProductImage = (rowName, rowKey) => {
+    const clearProductImage = (rowName) => {
         const items = [...(form.getFieldValue("items") || [])];
         items[rowName] = { ...items[rowName], image: "" };
         form.setFieldsValue({ items });
-        setProductImageRows((current) => ({ ...current, [rowKey]: false }));
     };
 
     const calculateDiscount = (discountPercent, rate) => {
@@ -55,13 +56,12 @@ const CustomFormTableList = ({ form }) => {
         }
         if (filedName === "code" || filedName === "description") {
             let { details } = value;
-            setProductImageRows((current) => ({
-                ...current,
-                [rowKey]: Boolean(details?.image),
-            }));
-            temObj.code = details?.code || "";
-            temObj.description = details?.name;
-            temObj.image = details?.image;
+            if (details?.image) {
+                temObj.image = details.image;
+            }
+            temObj.code = details?.code || temObj.code || "";
+            temObj.description =
+                details?.name ?? value?.description ?? temObj.description;
             temObj.hsnCode = details?.hsnCode || "";
             temObj.rate = details?.rate || 0;
             let finalAmount = calculateDiscount(
@@ -532,6 +532,26 @@ const CustomFormTableList = ({ form }) => {
 
 
     const showCol = (key) => selectedColumns.includes(key);
+
+    const fixedColWidthsPx = useMemo(() => {
+        const w = ITEM_TABLE_COLUMN_WIDTHS;
+        const widths = [w.index];
+        if (showCol("code")) widths.push(w.code);
+        widths.push(w.item);
+        if (showCol("image") || entity === "quotations") widths.push(w.image);
+        if (showCol("hsnCode")) widths.push(w.hsn);
+        widths.push(w.qty);
+        if (showCol("unit")) widths.push(w.unit);
+        widths.push(w.rate);
+        if (showCol("discountPercent")) widths.push(w.discount);
+        if (showCol("discountAmount")) widths.push(w.disAmt);
+        if (showCol("gstPercent")) widths.push(w.tax);
+        if (showCol("taxAmount")) widths.push(w.taxAmt);
+        widths.push(w.amount);
+        widths.push(w.gear);
+        return widths;
+    }, [selectedColumns, entity]);
+
     const columnLabels = {
         code: "CODE",
         image: "IMAGE",
@@ -637,35 +657,51 @@ const CustomFormTableList = ({ form }) => {
     );
 
     return (
-        <div className="vyapar-item-table">
+        <div className="vyapar-item-table-wrap">
+        <div className="vyapar-item-table vyapar-item-table--fixed-width">
             <div className="vyapar-item-table__scroll">
                 <table className="vyapar-item-table__grid">
+                    <colgroup>
+                        {fixedColWidthsPx.map((widthPx, index) => (
+                            <col key={index} style={{ width: widthPx }} />
+                        ))}
+                    </colgroup>
                     <thead>
                         <tr>
                             <th className="vyapar-item-table__index">#</th>
-                            {showCol("code") && <th>ITEM CODE</th>}
+                            {showCol("code") && (
+                                <th className="vyapar-item-table__code">ITEM CODE</th>
+                            )}
                             <th className="vyapar-item-table__item">ITEM</th>
                             {(showCol("image") || entity === "quotations") && (
-                                <th>IMAGE</th>
+                                <th className="vyapar-item-table__image">IMAGE</th>
                             )}
-                            {showCol("hsnCode") && <th>HSN</th>}
-                            <th>QTY</th>
+                            {showCol("hsnCode") && (
+                                <th className="vyapar-item-table__hsn">HSN</th>
+                            )}
+                            <th className="vyapar-item-table__qty">QTY</th>
                             {showCol("unit") && (
                                 <th className="vyapar-item-table__unit">UNIT</th>
                             )}
-                            <th>PRICE/UNIT</th>
-                            {showCol("discountPercent") && <th>DISCOUNT</th>}
-                            {showCol("discountAmount") && <th>DIS AMT</th>}
-                            {showCol("gstPercent") && <th>TAX</th>}
+                            <th className="vyapar-item-table__rate">PRICE/UNIT</th>
+                            {showCol("discountPercent") && (
+                                <th className="vyapar-item-table__discount">DISCOUNT</th>
+                            )}
+                            {showCol("discountAmount") && (
+                                <th className="vyapar-item-table__dis-amt">DIS AMT</th>
+                            )}
+                            {showCol("gstPercent") && (
+                                <th className="vyapar-item-table__tax">TAX</th>
+                            )}
                             {showCol("taxAmount") && (
-                                <th>
+                                <th className="vyapar-item-table__tax-amt">
                                     TAX AMT
                                     <Tooltip title="TAX AMOUNT CALCULATED BASED ON RATE AND GST%">
                                         <span className="vyapar-item-table__hint"> *</span>
                                     </Tooltip>
                                 </th>
                             )}
-                            <th>
+                            <th className="vyapar-item-table__amount">
                                 AMOUNT
                                 <Tooltip title="TOTAL AMOUNT BEFORE TAX">
                                     <span className="vyapar-item-table__hint"> *</span>
@@ -703,9 +739,11 @@ const CustomFormTableList = ({ form }) => {
                                                             updateInForm={(value, options) => {
                                                                 handleItemsUpdate(value, "code", name, options, key);
                                                             }}
-                                                            onProductClear={() => clearProductImage(name, key)}
+                                                            onProductClear={() =>
+                                                                clearProductImage(name)
+                                                            }
                                                             preFillValue={form.getFieldValue("items")?.[name]?.code}
-                                                            width={"100%"}
+                                                            width="100%"
                                                             form={form}
                                                         />
                                                     </Form.Item>
@@ -728,8 +766,11 @@ const CustomFormTableList = ({ form }) => {
                                                         updateInForm={(value, options) => {
                                                             handleItemsUpdate(value, "description", name, options, key);
                                                         }}
-                                                        onProductClear={() => clearProductImage(name, key)}
+                                                        onProductClear={() =>
+                                                            clearProductImage(name)
+                                                        }
                                                         preFillValue={form.getFieldValue("items")?.[name]?.description}
+                                                        width="100%"
                                                         form={form}
                                                         row={name}
                                                     />
@@ -741,9 +782,7 @@ const CustomFormTableList = ({ form }) => {
                                                         {...restField}
                                                         name={[name, "image"]}
                                                     >
-                                                        <ItemImageUpload
-                                                            readOnly={Boolean(productImageRows[key])}
-                                                        />
+                                                        <ItemImageUpload />
                                                     </Form.Item>
                                                 </td>
                                             )}
@@ -899,6 +938,7 @@ const CustomFormTableList = ({ form }) => {
                     </Form.List>
                 </table>
             </div>
+        </div>
         </div>
     );
 };

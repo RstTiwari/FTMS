@@ -1,6 +1,11 @@
 import checkDbForEntity from "../../Helper/databaseSelector.js";
 import tenantSpecificData from "../../data/tenantData.js";
-import { mergeListColumnPreferences } from "../../constants/listColumns.js";
+import {
+    getListColumnCatalog,
+    LIST_CATALOG_VERSION,
+    mergeListColumnPreferences,
+} from "../../constants/listColumns.js";
+import mongoose from "mongoose";
 
 const formPreferenceFilter = (tenantId, entity) => ({
     tenantId,
@@ -101,15 +106,42 @@ export const getOrCreateListColumnPreferences = async (req, res, next) => {
         }
 
         const columnPrefDb = checkDbForEntity("columnPreference");
+        const tenantObjectId = mongoose.Types.ObjectId.isValid(tenantId)
+            ? new mongoose.Types.ObjectId(tenantId)
+            : tenantId;
         let preferences = await columnPrefDb.findOne({
-            tenantId,
+            $or: [{ tenantId: tenantObjectId }, { tenantId }],
             entity,
             scope: "list",
         });
 
         const savedPreferences =
             preferences?.layoutVersion === 2 ? preferences.preferences : [];
-        const merged = mergeListColumnPreferences(entity, savedPreferences);
+        let merged = mergeListColumnPreferences(entity, savedPreferences);
+        const catalog = getListColumnCatalog(entity);
+        if (catalog.length && merged.length < catalog.length) {
+            merged = mergeListColumnPreferences(entity, []);
+        }
+        const savedKeys = new Set(
+            (savedPreferences || []).map((item) => item.value || item.key || item.column)
+        );
+        const catalogKeys = merged.map((col) => col.key);
+        const catalogHasNewColumns = catalogKeys.some((key) => !savedKeys.has(key));
+        const catalogOutdated =
+            (preferences?.catalogVersion || 0) < LIST_CATALOG_VERSION;
+
+        if (catalogOutdated || catalogHasNewColumns) {
+            merged = merged.map((col) => {
+                if (
+                    col.key === "grandTotal" &&
+                    !savedKeys.has("grandTotal") &&
+                    !savedKeys.has("amount")
+                ) {
+                    return { ...col, visible: col.defaultVisible, status: col.defaultVisible };
+                }
+                return col;
+            });
+        }
 
         if (!preferences) {
             preferences = new columnPrefDb({
@@ -117,6 +149,7 @@ export const getOrCreateListColumnPreferences = async (req, res, next) => {
                 entity,
                 scope: "list",
                 layoutVersion: 2,
+                catalogVersion: LIST_CATALOG_VERSION,
                 preferences: merged.map((col) => ({
                     label: col.label,
                     value: col.key,
@@ -132,6 +165,8 @@ export const getOrCreateListColumnPreferences = async (req, res, next) => {
             }));
             const changed =
                 preferences.layoutVersion !== 2 ||
+                catalogOutdated ||
+                catalogHasNewColumns ||
                 JSON.stringify(preferences.preferences) !==
                     JSON.stringify(nextPreferences);
             if (changed) {
@@ -140,6 +175,7 @@ export const getOrCreateListColumnPreferences = async (req, res, next) => {
                     {
                         $set: {
                             layoutVersion: 2,
+                            catalogVersion: LIST_CATALOG_VERSION,
                             preferences: nextPreferences,
                         },
                     }
@@ -175,10 +211,19 @@ export const updateListColumnPreferences = async (req, res, next) => {
         }));
 
         const columnPrefDb = checkDbForEntity("columnPreference");
+        const tenantObjectId = mongoose.Types.ObjectId.isValid(tenantId)
+            ? new mongoose.Types.ObjectId(tenantId)
+            : tenantId;
         await columnPrefDb.updateOne(
-            { tenantId, entity, scope: "list" },
+            {
+                $or: [{ tenantId: tenantObjectId }, { tenantId }],
+                entity,
+                scope: "list",
+            },
             {
                 $set: {
+                    layoutVersion: 2,
+                    catalogVersion: LIST_CATALOG_VERSION,
                     preferences: merged.map((col) => ({
                         label: col.label,
                         value: col.key,

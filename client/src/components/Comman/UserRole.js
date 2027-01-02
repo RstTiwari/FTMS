@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Select, Button, Divider, Modal, Input, Row, Space } from "antd";
 import { role } from "../../Data/UserData";
+import { vyaparFieldDropdownProps } from "Helper/formLayoutConfig";
 const UserRole = ({
     width = "15vw",
     updateInForm,
@@ -26,8 +27,7 @@ const UserRole = ({
                 options={role}
                 onChange={handleChange}
                 style={{ width: width }}
-                getPopupContainer={(trigger) => document.body}
-                dropdownStyle={{ position: "fixed", zIndex: 20000000 }}
+                {...vyaparFieldDropdownProps}
                 dropdownRender={(menu) => {
                     return (
                         <>

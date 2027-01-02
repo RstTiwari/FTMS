@@ -1,6 +1,14 @@
 import React from "react";
 import { Modal } from "antd";
-import { isDocumentForm } from "Helper/formLayoutConfig";
+import {
+    isDocumentForm,
+    isWideDocumentModal,
+    isCompactDocumentModal,
+} from "Helper/formLayoutConfig";
+
+const WIDE_DOCUMENT_MODAL_WIDTH = "calc(100vw - 20px)";
+const STANDARD_DOCUMENT_MODAL_WIDTH = 1120;
+const COMPACT_PAYMENT_MODAL_WIDTH = 640;
 
 const CustomDialog = ({
     entity,
@@ -13,6 +21,14 @@ const CustomDialog = ({
     const isParty = entity === "customers" || entity === "vendors";
     const isItem = entity === "products";
     const isDocument = isDocumentForm(entity);
+    const isWideDocument = isWideDocumentModal(entity);
+    const isCompactPayment = isCompactDocumentModal(entity);
+
+    const documentModalClass = isWideDocument
+        ? "vyapar-doc-modal--wide"
+        : isCompactPayment
+        ? "vyapar-doc-modal--compact"
+        : "vyapar-doc-modal--standard";
 
     return (
         <Modal
@@ -21,13 +37,25 @@ const CustomDialog = ({
             closeIcon={null}
             maskClosable={false}
             zIndex={2000}
-            width={isParty ? 860 : isItem ? 760 : isDocument ? 1120 : width}
+            width={
+                isParty
+                    ? 860
+                    : isItem
+                    ? 760
+                    : isDocument
+                    ? isCompactPayment
+                        ? COMPACT_PAYMENT_MODAL_WIDTH
+                        : isWideDocument
+                        ? WIDE_DOCUMENT_MODAL_WIDTH
+                        : STANDARD_DOCUMENT_MODAL_WIDTH
+                    : width
+            }
             centered={isParty || isItem || isDocument}
             className={
                 isParty || isItem
                     ? undefined
                     : isDocument
-                    ? "vyapar-doc-modal"
+                    ? `vyapar-doc-modal ${documentModalClass}`
                     : undefined
             }
             bodyStyle={{

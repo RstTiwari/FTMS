@@ -13,13 +13,17 @@ const useDataFetching = (entity, select, pageNo, pageSize, id, filters = {}) => 
         try {
             const requestFilters = JSON.parse(filterKey);
             const columnFilters = requestFilters.columnFilters || {};
+            const sortField = requestFilters.sortField || undefined;
+            const sortOrder = requestFilters.sortOrder || undefined;
             const hasColumnFilters = Object.values(columnFilters).some(
                 (columnFilter) =>
                     columnFilter?.value !== undefined &&
                     String(columnFilter.value).trim() !== ""
             );
+            const sortParams =
+                sortField && sortOrder ? { sortField, sortOrder } : {};
             const payload = hasColumnFilters
-                ? { entity, columnFilters }
+                ? { entity, columnFilters, ...sortParams }
                 : {
                       entity,
                       pageNo,

@@ -2,6 +2,17 @@ import React, { useMemo, useState } from "react";
 import { Button, Checkbox, Divider, Input, Popover, Space } from "antd";
 import { SettingOutlined } from "@ant-design/icons";
 
+/** Amount columns always appear in the main list (not only under Object tracking). */
+const MAIN_LIST_AMOUNT_KEYS = new Set([
+    "grandTotal",
+    "grossTotal",
+    "taxAmount",
+    "balance",
+    "amount",
+    "paymentReceived",
+    "advanceAmount",
+]);
+
 const ListColumnPicker = ({
     columns = [],
     onSave,
@@ -17,9 +28,24 @@ const ListColumnPicker = ({
         [columns]
     );
 
-    const filtered = columns.filter((col) =>
-        col.label.toLowerCase().includes(query.trim().toLowerCase())
-    );
+    const trimmedQuery = query.trim().toLowerCase();
+    const matchesQuery = (col) => {
+        const label = String(col.label || col.key || col.value || "").toLowerCase();
+        return !trimmedQuery || label.includes(trimmedQuery);
+    };
+
+    const { mainColumns, trackingColumns } = useMemo(() => {
+        const main = [];
+        const tracking = [];
+        columns.forEach((col) => {
+            if (!matchesQuery(col)) return;
+            const isTrackingOnly =
+                col.group === "tracking" && !MAIN_LIST_AMOUNT_KEYS.has(col.key);
+            if (isTrackingOnly) tracking.push(col);
+            else main.push(col);
+        });
+        return { mainColumns: main, trackingColumns: tracking };
+    }, [columns, trimmedQuery]);
 
     const openPicker = (nextOpen) => {
         setOpen(nextOpen);
@@ -36,6 +62,18 @@ const ListColumnPicker = ({
         );
     };
 
+    const renderColumnRow = (col) => (
+        <label key={col.key} className="list-column-picker__item">
+            <Checkbox
+                checked={draftKeys.includes(col.key) || col.locked}
+                disabled={col.locked}
+                onChange={() => toggleKey(col.key, col.locked)}
+            />
+            <span>{col.label || col.key}</span>
+            {col.locked ? <em>Required</em> : null}
+        </label>
+    );
+
     const content = (
         <div className="list-column-picker">
             <div className="list-column-picker__title">Table columns</div>
@@ -47,19 +85,22 @@ const ListColumnPicker = ({
                 size="small"
             />
             <div className="list-column-picker__list">
-                {filtered.map((col) => (
-                    <label key={col.key} className="list-column-picker__item">
-                        <Checkbox
-                            checked={draftKeys.includes(col.key) || col.locked}
-                            disabled={col.locked}
-                            onChange={() => toggleKey(col.key, col.locked)}
-                        />
-                        <span>{col.label}</span>
-                        {col.locked ? (
-                            <em>Required</em>
-                        ) : null}
-                    </label>
-                ))}
+                {mainColumns.map(renderColumnRow)}
+                {trackingColumns.length > 0 ? (
+                    <>
+                        <div className="list-column-picker__section">
+                            Object tracking
+                        </div>
+                        <p className="list-column-picker__hint">
+                            Show when the record was created or last changed,
+                            status, and amounts.
+                        </p>
+                        {trackingColumns.map(renderColumnRow)}
+                    </>
+                ) : null}
+                {!mainColumns.length && !trackingColumns.length ? (
+                    <div className="list-column-picker__empty">No columns</div>
+                ) : null}
             </div>
             <Divider style={{ margin: "8px 0" }} />
             <Space style={{ width: "100%", justifyContent: "space-between" }}>

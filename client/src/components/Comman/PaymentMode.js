@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Select, Button, Divider, Modal, Input, Row, Space } from "antd";
 import { paymentMode } from "Data/PaymentReceivedData";
+import { vyaparFieldDropdownProps } from "Helper/formLayoutConfig";
 const PaymentMode = ({
     entity,
     entityName,
@@ -32,8 +33,7 @@ const PaymentMode = ({
                 onChange={handleChange}
                 style={{ width: width,textAlign:"left" }}
 
-                getPopupContainer={(trigger) => document.body}
-                dropdownStyle={{ position: "fixed", zIndex: 20000000 }}
+                {...vyaparFieldDropdownProps}
                 dropdownRender={(menu) => {
                     return (
                         <>

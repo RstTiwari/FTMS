@@ -7,12 +7,14 @@ import CustomForm from "./CreateCustomForm";
 import NotificationHandler from "EventHandler/NotificationHandler";
 import CustomDialog from "./CustomDialog";
 import { LoadingOutlined } from "@ant-design/icons";
-import { items } from "Data/LeadData";
+import {
+    PRODUCT_SELECT_DROPDOWN_WIDTH,
+    vyaparFieldDropdownProps,
+} from "Helper/formLayoutConfig";
 
 const CustomProductSelect = ({
     entity,
     fieldName,
-    width,
     disabled,
     updateInForm,
     preFillValue,
@@ -23,6 +25,7 @@ const CustomProductSelect = ({
     form,
     row,
     onProductClear,
+    width = "100%",
 }) => {
     const [open, setOpen] = useState(false);
     const { appApiCall } = useAuth();
@@ -103,26 +106,28 @@ const CustomProductSelect = ({
     };
 
     const handleSearch = (text) => {
-        if (
-            entity === "products" &&
-            hasSelectedProduct &&
-            text !== selectedValue
-        ) {
-            setHasSelectedProduct(false);
-            onProductClear?.();
-        }
         setSelectedValue(text);
         setSearchText(text);
-        console.log("in update",text)
-        form.setFieldsValue({
-            items: {
-                [row]: {
-                    description: text,
-                },
-            },
-        });
-        console.log(form.getFieldsValue(),"====")
 
+        if (entity !== "products" || typeof row !== "number" || !form) {
+            return;
+        }
+
+        if (text === "") {
+            setHasSelectedProduct(false);
+            onProductClear?.();
+            return;
+        }
+
+        if (hasSelectedProduct && text !== selectedValue) {
+            setHasSelectedProduct(false);
+        }
+
+        const items = [...(form.getFieldValue("items") || [])];
+        if (items[row]) {
+            items[row] = { ...items[row], description: text };
+            form.setFieldsValue({ items });
+        }
     };
 
     const handleClear = () => {
@@ -156,6 +161,7 @@ const CustomProductSelect = ({
         );
         temObj.finalAmount = temObj.discountAmount * temObj.qty;
         form.setFieldsValue({ items: items });
+        if (entity === "products") setHasSelectedProduct(true);
         setOpen(false);
     };
     const calculateTaxAmount = (taxPercent, rate, qty) => {
@@ -193,11 +199,10 @@ const CustomProductSelect = ({
                 onSearch={handleSearch}
                 onClear={handleClear}
                 style={{ width }}
-                getPopupContainer={(trigger) => document.body}
+                {...vyaparFieldDropdownProps}
                 dropdownStyle={{
-                    position: "fixed",
-                    zIndex: 1000000,
-                    width:500,
+                    ...vyaparFieldDropdownProps.dropdownStyle,
+                    width: PRODUCT_SELECT_DROPDOWN_WIDTH,
                 }}
                 filterOption={(input, option) =>
                     (option?.label ?? "")

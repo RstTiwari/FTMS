@@ -1,169 +1,154 @@
-import React, { useEffect, useState, useMemo,useRef } from "react";
-import {
-  Select,
-  Button,
-  Divider,
-  Modal,
-  Input,
-  Row,
-  Space,
-  AutoComplete,
-} from "antd";
+import React, { useEffect, useState, useRef } from "react";
+import { Modal, Input, Divider, Space, AutoComplete } from "antd";
 import { useAuth } from "../../state/AuthProvider";
 import CustomButton from "./CoustomButton";
 import NotificationHandler from "EventHandler/NotificationHandler";
 import PageLoader from "pages/PageLoader";
-import { TagOutlined } from "@ant-design/icons";
+import {
+    NESTED_FIELD_MODAL_Z_INDEX,
+    vyaparFieldDropdownProps,
+} from "Helper/formLayoutConfig";
 
-const 
-CustomerSelect = ({
-  entity,
-  entityName,
-  width = "15vw",
-  updateInForm,
-  preFillValue,
+const CustomerSelect = ({
+    entity,
+    entityName,
+    width = "15vw",
+    updateInForm,
+    preFillValue,
 }) => {
-  const [options, setOptions] = useState([]);
-  const [open, setOpen] = useState(false);
-  const [isLoading, setIsLoading] = useState(false); // for Loader
-  const [addValue, setAddValue] = useState(null);
-  const [value, setValue] = useState(preFillValue);
-  const { appApiCall } = useAuth();
-
+    const [options, setOptions] = useState([]);
+    const [addModalOpen, setAddModalOpen] = useState(false);
+    const [isLoading, setIsLoading] = useState(false);
+    const [addValue, setAddValue] = useState("");
+    const [value, setValue] = useState(preFillValue);
+    const { appApiCall } = useAuth();
     const cachedDataRef = useRef({});
 
-    // Function to fetch data and cache it
     const fetchData = async () => {
-      const response = await appApiCall(
-        "get",
-        "fetchSelectData",
-        {},
-        { entityName }
-      );
-      if (!response.success) {
+        const response = await appApiCall(
+            "get",
+            "fetchSelectData",
+            {},
+            { entityName }
+        );
+        if (!response.success) {
+            NotificationHandler.error("Failed to fetch data");
+        } else {
+            setOptions(response.result);
+            cachedDataRef.current[entityName] = response.result;
+        }
+    };
+
+    useEffect(() => {
+        fetchData();
+    }, []);
+
+    useEffect(() => {
+        if (preFillValue) {
+            setValue(preFillValue);
+        }
+    }, [preFillValue]);
+
+    const handleChange = (nextValue) => {
+        setValue(nextValue);
+        updateInForm(nextValue);
+    };
+
+    const closeAddModal = () => {
+        setAddModalOpen(false);
+        setAddValue("");
+    };
+
+    const addNewOption = async () => {
+        const trimmed = (addValue || "").trim();
+        if (!trimmed) {
+            return NotificationHandler.info({
+                message: "Please type a value to add",
+            });
+        }
+        setIsLoading(true);
+        const payload = {
+            entityName,
+            data: [{ label: trimmed, value: trimmed }],
+        };
+        const response = await appApiCall("post", "addSelectData", payload);
+        if (response.success) {
+            await fetchData();
+            setValue(trimmed);
+            updateInForm(trimmed);
+            closeAddModal();
+        } else {
+            NotificationHandler.error(response.message);
+        }
         setIsLoading(false);
-        NotificationHandler.error("Failed to fetch data");
-      } else {
-        console.log(response.result, "response.result");
-        setOptions(response.result);
-        // Cache the response for the current entityName
-        cachedDataRef.current[entityName] = response.result;
-      }
     };
-   
 
+    const entityLabel = entity || entityName || "value";
 
-  useEffect(()=>{
-    fetchData()
-  },[]) 
-
-  useEffect(() => {
-    if (preFillValue) {
-      setValue(preFillValue);
-    }
-  }, [preFillValue]);
-
-  const handleChange = (value) => {
-    setValue(value);
-    updateInForm(value);
-  };
-
-  const addNewOption = async () => {
-    if (!addValue) {
-      return NotificationHandler.info({
-        message: "Please Type Somthing to Add",
-      });
-    }
-    setIsLoading(true);
-    const payload = {
-      entityName: entityName,
-      data: [{ label: addValue, value: addValue }],
-    };
-    const response = await appApiCall("post", "addSelectData", payload);
-    if (response.success) {
-      fetchData();
-      setValue(addValue);
-      updateInForm(addValue);
-      setIsLoading(false);
-      setOpen(false);
-    } else {
-      setIsLoading(false);
-      return NotificationHandler.error(response.message);
-    }
-  };
-
-  return (
-    <>
-      {!open ? (
-       <AutoComplete
-  value={value ? value : ""}
-  options={options}
-  notFoundContent={<span>No options yet</span>}
-  onChange={handleChange}
-  style={{ width: width }}
-  getPopupContainer={(trigger) => document.body}
-  dropdownStyle={{ position: "fixed", zIndex: 20000000 }}
-  dropdownRender={(menu) => (
-    <>
-      <div
-        style={{
-          maxHeight: "200px",
-          overflow: "auto",
-        }}
-      >
-        {menu}
-      </div>
-      <Divider style={{ margin: "8px 0" }} />
-      <Space style={{ padding: "0 8px 4px" }}>
-        <CustomButton
-          text={"ADD NEW"}
-          details={true}
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={() => {
-            setOpen(true);
-          }}
-        />
-      </Space>
-    </>
-  )}
-  onPressEnter={(e) => {
-    e.preventDefault();
-  }}
-/>
-
-      ) : (
-        <Modal
-          title={<h4> ADD NEW {entity.toUpperCase()}</h4>}
-          zIndex={1500}
-          open={open}
-          width={"40%"}
-          onCancel={() => setOpen(false)}
-          maskClosable={true}
-          footer={null}
-          keyboard={false}
-        >
-          {isLoading ? (
-            <PageLoader
-              isLoading={isLoading}
-              text={`Hold on..adding ${entityName} value`}
-              height="100px"
+    return (
+        <>
+            <AutoComplete
+                value={value ? value : ""}
+                options={options}
+                notFoundContent={<span>No options yet</span>}
+                onChange={handleChange}
+                style={{ width }}
+                {...vyaparFieldDropdownProps}
+                dropdownRender={(menu) => (
+                    <>
+                        <div style={{ maxHeight: 200, overflow: "auto" }}>
+                            {menu}
+                        </div>
+                        <Divider style={{ margin: "6px 0" }} />
+                        <Space style={{ padding: "0 8px 6px" }}>
+                            <CustomButton
+                                text="Add new"
+                                details={true}
+                                onMouseDown={(e) => e.preventDefault()}
+                                onClick={() => setAddModalOpen(true)}
+                            />
+                        </Space>
+                    </>
+                )}
+                onPressEnter={(e) => {
+                    e.preventDefault();
+                }}
             />
-          ) : (
-            <>
-              <Row gutter={16} style={{ marginBottom: 10 }}>
-                <Input
-                  placeholder={`Enter new ${entity}`}
-                  onChange={(e) => setAddValue(e.target.value)}
-                />
-              </Row>
 
-              <CustomButton text={"SAVE"} onClick={addNewOption} />
-            </>
-          )}
-        </Modal>
-      )}
-    </>
-  );
+            <Modal
+                title={`Add ${entityLabel}`}
+                zIndex={NESTED_FIELD_MODAL_Z_INDEX}
+                open={addModalOpen}
+                width={340}
+                centered
+                className="vyapar-quick-add-modal"
+                onCancel={closeAddModal}
+                maskClosable
+                destroyOnClose
+                confirmLoading={isLoading}
+                onOk={addNewOption}
+                okText="Save"
+                cancelText="Cancel"
+            >
+                {isLoading ? (
+                    <PageLoader
+                        isLoading={isLoading}
+                        text={`Adding ${entityName}…`}
+                        height="64px"
+                    />
+                ) : (
+                    <Input
+                        placeholder={`Enter ${entityLabel.toLowerCase()}`}
+                        value={addValue}
+                        onChange={(e) => setAddValue(e.target.value)}
+                        onPressEnter={addNewOption}
+                        autoFocus
+                        size="middle"
+                    />
+                )}
+            </Modal>
+        </>
+    );
 };
 
 export default CustomerSelect;
